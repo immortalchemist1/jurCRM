@@ -3,13 +3,20 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Legal CRM API specification
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: users
+    description: User operations
+  - name: requests
+    description: Legal request operations
+  - name: stats
+    description: Dashboard statistics
+
 paths:
   /healthz:
     get:
@@ -24,6 +31,208 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /users:
+    get:
+      operationId: listUsers
+      tags: [users]
+      summary: List all users
+      responses:
+        "200":
+          description: List of users
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/User"
+
+  /users/login:
+    post:
+      operationId: loginUser
+      tags: [users]
+      summary: Login as a user (select role)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginBody"
+      responses:
+        "200":
+          description: Logged in user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "404":
+          description: User not found
+
+  /requests:
+    get:
+      operationId: listRequests
+      tags: [requests]
+      summary: List all legal requests
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: assignedTo
+          in: query
+          required: false
+          schema:
+            type: ["integer", "null"]
+      responses:
+        "200":
+          description: List of legal requests
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/LegalRequest"
+    post:
+      operationId: createRequest
+      tags: [requests]
+      summary: Create a new legal request
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateRequestBody"
+      responses:
+        "201":
+          description: Created legal request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LegalRequest"
+
+  /requests/{id}:
+    get:
+      operationId: getRequest
+      tags: [requests]
+      summary: Get a single legal request
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Legal request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LegalRequest"
+        "404":
+          description: Not found
+    patch:
+      operationId: updateRequest
+      tags: [requests]
+      summary: Update a legal request
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateRequestBody"
+      responses:
+        "200":
+          description: Updated legal request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LegalRequest"
+        "404":
+          description: Not found
+
+  /requests/{id}/assign:
+    post:
+      operationId: assignRequest
+      tags: [requests]
+      summary: Assign a lawyer to a request and set it in progress
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssignRequestBody"
+      responses:
+        "200":
+          description: Assigned legal request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LegalRequest"
+        "404":
+          description: Not found
+
+  /requests/{id}/complete:
+    post:
+      operationId: completeRequest
+      tags: [requests]
+      summary: Mark a legal request as completed
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Completed legal request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LegalRequest"
+        "404":
+          description: Not found
+
+  /stats/dashboard:
+    get:
+      operationId: getDashboardStats
+      tags: [stats]
+      summary: Get dashboard statistics
+      responses:
+        "200":
+          description: Dashboard statistics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardStats"
+
+  /stats/by-status:
+    get:
+      operationId: getStatsByStatus
+      tags: [stats]
+      summary: Get request counts grouped by status
+      responses:
+        "200":
+          description: Status breakdown
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/StatusCount"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +243,214 @@ components:
       required:
         - status
 
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        role:
+          type: string
+          enum: [secretary, lawyer]
+        email:
+          type: string
+        createdAt:
+          type: string
+      required:
+        - id
+        - name
+        - role
+        - email
+        - createdAt
+
+    LoginBody:
+      type: object
+      properties:
+        userId:
+          type: integer
+      required:
+        - userId
+
+    LegalRequest:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        description:
+          type: string
+        status:
+          type: string
+          enum: [new, in_progress, completed]
+        clientName:
+          type: string
+        clientPhone:
+          type: ["string", "null"]
+        clientEmail:
+          type: ["string", "null"]
+        fileUrl:
+          type: ["string", "null"]
+        fileName:
+          type: ["string", "null"]
+        requestType:
+          type: ["string", "null"]
+        priority:
+          type: string
+          enum: [low, medium, high]
+        notes:
+          type: ["string", "null"]
+        resolution:
+          type: ["string", "null"]
+        assignedToId:
+          type: ["integer", "null"]
+        assignedTo:
+          type: ["object", "null"]
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+            role:
+              type: string
+          required:
+            - id
+            - name
+            - role
+        createdById:
+          type: integer
+        createdBy:
+          type: object
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+            role:
+              type: string
+          required:
+            - id
+            - name
+            - role
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+      required:
+        - id
+        - title
+        - description
+        - status
+        - clientName
+        - clientPhone
+        - clientEmail
+        - fileUrl
+        - fileName
+        - requestType
+        - priority
+        - notes
+        - resolution
+        - assignedToId
+        - assignedTo
+        - createdById
+        - createdBy
+        - createdAt
+        - updatedAt
+
+    CreateRequestBody:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        clientName:
+          type: string
+        clientPhone:
+          type: ["string", "null"]
+        clientEmail:
+          type: ["string", "null"]
+        fileUrl:
+          type: ["string", "null"]
+        fileName:
+          type: ["string", "null"]
+        requestType:
+          type: ["string", "null"]
+        priority:
+          type: string
+          enum: [low, medium, high]
+        createdById:
+          type: integer
+      required:
+        - title
+        - description
+        - clientName
+        - priority
+        - createdById
+
+    UpdateRequestBody:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        clientName:
+          type: string
+        clientPhone:
+          type: ["string", "null"]
+        clientEmail:
+          type: ["string", "null"]
+        fileUrl:
+          type: ["string", "null"]
+        fileName:
+          type: ["string", "null"]
+        requestType:
+          type: ["string", "null"]
+        priority:
+          type: string
+          enum: [low, medium, high]
+        notes:
+          type: ["string", "null"]
+        resolution:
+          type: ["string", "null"]
+
+    AssignRequestBody:
+      type: object
+      properties:
+        lawyerId:
+          type: integer
+      required:
+        - lawyerId
+
+    DashboardStats:
+      type: object
+      properties:
+        totalRequests:
+          type: integer
+        newRequests:
+          type: integer
+        inProgressRequests:
+          type: integer
+        completedRequests:
+          type: integer
+        myRequests:
+          type: integer
+      required:
+        - totalRequests
+        - newRequests
+        - inProgressRequests
+        - completedRequests
+        - myRequests
+
+    StatusCount:
+      type: object
+      properties:
+        status:
+          type: string
+        count:
+          type: integer
+      required:
+        - status
+        - count
