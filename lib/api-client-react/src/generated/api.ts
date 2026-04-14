@@ -17,8 +17,12 @@ import type {
 } from "@tanstack/react-query";
 
 import type {
+  AddAttachmentBody,
   AssignRequestBody,
+  Attachment,
+  CloseRequestBody,
   CreateRequestBody,
+  CreateUserBody,
   DashboardStats,
   HealthStatus,
   LegalRequest,
@@ -39,7 +43,6 @@ type Awaited<O> = O extends AwaitedInput<infer T> ? T : never;
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 /**
- * Returns server health status
  * @summary Health check
  */
 export const getHealthCheckUrl = () => {
@@ -180,7 +183,93 @@ export function useListUsers<
 }
 
 /**
- * @summary Login as a user (select role)
+ * @summary Create a new user (lawyer)
+ */
+export const getCreateUserUrl = () => {
+  return `/api/users`;
+};
+
+export const createUser = async (
+  createUserBody: CreateUserBody,
+  options?: RequestInit,
+): Promise<User> => {
+  return customFetch<User>(getCreateUserUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(createUserBody),
+  });
+};
+
+export const getCreateUserMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createUser>>,
+    TError,
+    { data: BodyType<CreateUserBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createUser>>,
+  TError,
+  { data: BodyType<CreateUserBody> },
+  TContext
+> => {
+  const mutationKey = ["createUser"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createUser>>,
+    { data: BodyType<CreateUserBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createUser(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateUserMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createUser>>
+>;
+export type CreateUserMutationBody = BodyType<CreateUserBody>;
+export type CreateUserMutationError = ErrorType<void>;
+
+/**
+ * @summary Create a new user (lawyer)
+ */
+export const useCreateUser = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createUser>>,
+    TError,
+    { data: BodyType<CreateUserBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createUser>>,
+  TError,
+  { data: BodyType<CreateUserBody> },
+  TContext
+> => {
+  return useMutation(getCreateUserMutationOptions(options));
+};
+
+/**
+ * @summary Login as a user
  */
 export const getLoginUserUrl = () => {
   return `/api/users/login`;
@@ -243,7 +332,7 @@ export type LoginUserMutationBody = BodyType<LoginBody>;
 export type LoginUserMutationError = ErrorType<void>;
 
 /**
- * @summary Login as a user (select role)
+ * @summary Login as a user
  */
 export const useLoginUser = <
   TError = ErrorType<void>,
@@ -263,6 +352,90 @@ export const useLoginUser = <
   TContext
 > => {
   return useMutation(getLoginUserMutationOptions(options));
+};
+
+/**
+ * @summary Delete a user (lawyer)
+ */
+export const getDeleteUserUrl = (id: number) => {
+  return `/api/users/${id}`;
+};
+
+export const deleteUser = async (
+  id: number,
+  options?: RequestInit,
+): Promise<void> => {
+  return customFetch<void>(getDeleteUserUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteUserMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteUser>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteUser>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  const mutationKey = ["deleteUser"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteUser>>,
+    { id: number }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return deleteUser(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteUserMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteUser>>
+>;
+
+export type DeleteUserMutationError = ErrorType<void>;
+
+/**
+ * @summary Delete a user (lawyer)
+ */
+export const useDeleteUser = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteUser>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteUser>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  return useMutation(getDeleteUserMutationOptions(options));
 };
 
 /**
@@ -620,7 +793,91 @@ export const useUpdateRequest = <
 };
 
 /**
- * @summary Assign a lawyer to a request and set it in progress
+ * @summary Delete a legal request
+ */
+export const getDeleteRequestUrl = (id: number) => {
+  return `/api/requests/${id}`;
+};
+
+export const deleteRequest = async (
+  id: number,
+  options?: RequestInit,
+): Promise<void> => {
+  return customFetch<void>(getDeleteRequestUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteRequestMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteRequest>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteRequest>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  const mutationKey = ["deleteRequest"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteRequest>>,
+    { id: number }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return deleteRequest(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteRequestMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteRequest>>
+>;
+
+export type DeleteRequestMutationError = ErrorType<void>;
+
+/**
+ * @summary Delete a legal request
+ */
+export const useDeleteRequest = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteRequest>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteRequest>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  return useMutation(getDeleteRequestMutationOptions(options));
+};
+
+/**
+ * @summary Assign a lawyer to a request
  */
 export const getAssignRequestUrl = (id: number) => {
   return `/api/requests/${id}/assign`;
@@ -684,7 +941,7 @@ export type AssignRequestMutationBody = BodyType<AssignRequestBody>;
 export type AssignRequestMutationError = ErrorType<void>;
 
 /**
- * @summary Assign a lawyer to a request and set it in progress
+ * @summary Assign a lawyer to a request
  */
 export const useAssignRequest = <
   TError = ErrorType<void>,
@@ -707,40 +964,43 @@ export const useAssignRequest = <
 };
 
 /**
- * @summary Mark a legal request as completed
+ * @summary Close a legal request (archive)
  */
-export const getCompleteRequestUrl = (id: number) => {
-  return `/api/requests/${id}/complete`;
+export const getCloseRequestUrl = (id: number) => {
+  return `/api/requests/${id}/close`;
 };
 
-export const completeRequest = async (
+export const closeRequest = async (
   id: number,
+  closeRequestBody: CloseRequestBody,
   options?: RequestInit,
 ): Promise<LegalRequest> => {
-  return customFetch<LegalRequest>(getCompleteRequestUrl(id), {
+  return customFetch<LegalRequest>(getCloseRequestUrl(id), {
     ...options,
     method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(closeRequestBody),
   });
 };
 
-export const getCompleteRequestMutationOptions = <
+export const getCloseRequestMutationOptions = <
   TError = ErrorType<void>,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof completeRequest>>,
+    Awaited<ReturnType<typeof closeRequest>>,
     TError,
-    { id: number },
+    { id: number; data: BodyType<CloseRequestBody> },
     TContext
   >;
   request?: SecondParameter<typeof customFetch>;
 }): UseMutationOptions<
-  Awaited<ReturnType<typeof completeRequest>>,
+  Awaited<ReturnType<typeof closeRequest>>,
   TError,
-  { id: number },
+  { id: number; data: BodyType<CloseRequestBody> },
   TContext
 > => {
-  const mutationKey = ["completeRequest"];
+  const mutationKey = ["closeRequest"];
   const { mutation: mutationOptions, request: requestOptions } = options
     ? options.mutation &&
       "mutationKey" in options.mutation &&
@@ -750,44 +1010,302 @@ export const getCompleteRequestMutationOptions = <
     : { mutation: { mutationKey }, request: undefined };
 
   const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof completeRequest>>,
-    { id: number }
+    Awaited<ReturnType<typeof closeRequest>>,
+    { id: number; data: BodyType<CloseRequestBody> }
   > = (props) => {
-    const { id } = props ?? {};
+    const { id, data } = props ?? {};
 
-    return completeRequest(id, requestOptions);
+    return closeRequest(id, data, requestOptions);
   };
 
   return { mutationFn, ...mutationOptions };
 };
 
-export type CompleteRequestMutationResult = NonNullable<
-  Awaited<ReturnType<typeof completeRequest>>
+export type CloseRequestMutationResult = NonNullable<
+  Awaited<ReturnType<typeof closeRequest>>
 >;
-
-export type CompleteRequestMutationError = ErrorType<void>;
+export type CloseRequestMutationBody = BodyType<CloseRequestBody>;
+export type CloseRequestMutationError = ErrorType<void>;
 
 /**
- * @summary Mark a legal request as completed
+ * @summary Close a legal request (archive)
  */
-export const useCompleteRequest = <
+export const useCloseRequest = <
   TError = ErrorType<void>,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof completeRequest>>,
+    Awaited<ReturnType<typeof closeRequest>>,
+    TError,
+    { id: number; data: BodyType<CloseRequestBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof closeRequest>>,
+  TError,
+  { id: number; data: BodyType<CloseRequestBody> },
+  TContext
+> => {
+  return useMutation(getCloseRequestMutationOptions(options));
+};
+
+/**
+ * @summary List attachments for a request
+ */
+export const getListAttachmentsUrl = (id: number) => {
+  return `/api/requests/${id}/attachments`;
+};
+
+export const listAttachments = async (
+  id: number,
+  options?: RequestInit,
+): Promise<Attachment[]> => {
+  return customFetch<Attachment[]>(getListAttachmentsUrl(id), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListAttachmentsQueryKey = (id: number) => {
+  return [`/api/requests/${id}/attachments`] as const;
+};
+
+export const getListAttachmentsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listAttachments>>,
+  TError = ErrorType<unknown>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listAttachments>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListAttachmentsQueryKey(id);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listAttachments>>> = ({
+    signal,
+  }) => listAttachments(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!id,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof listAttachments>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListAttachmentsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listAttachments>>
+>;
+export type ListAttachmentsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List attachments for a request
+ */
+
+export function useListAttachments<
+  TData = Awaited<ReturnType<typeof listAttachments>>,
+  TError = ErrorType<unknown>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listAttachments>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListAttachmentsQueryOptions(id, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Add an attachment to a request
+ */
+export const getAddAttachmentUrl = (id: number) => {
+  return `/api/requests/${id}/attachments`;
+};
+
+export const addAttachment = async (
+  id: number,
+  addAttachmentBody: AddAttachmentBody,
+  options?: RequestInit,
+): Promise<Attachment> => {
+  return customFetch<Attachment>(getAddAttachmentUrl(id), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(addAttachmentBody),
+  });
+};
+
+export const getAddAttachmentMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof addAttachment>>,
+    TError,
+    { id: number; data: BodyType<AddAttachmentBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof addAttachment>>,
+  TError,
+  { id: number; data: BodyType<AddAttachmentBody> },
+  TContext
+> => {
+  const mutationKey = ["addAttachment"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof addAttachment>>,
+    { id: number; data: BodyType<AddAttachmentBody> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return addAttachment(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AddAttachmentMutationResult = NonNullable<
+  Awaited<ReturnType<typeof addAttachment>>
+>;
+export type AddAttachmentMutationBody = BodyType<AddAttachmentBody>;
+export type AddAttachmentMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Add an attachment to a request
+ */
+export const useAddAttachment = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof addAttachment>>,
+    TError,
+    { id: number; data: BodyType<AddAttachmentBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof addAttachment>>,
+  TError,
+  { id: number; data: BodyType<AddAttachmentBody> },
+  TContext
+> => {
+  return useMutation(getAddAttachmentMutationOptions(options));
+};
+
+/**
+ * @summary Delete an attachment
+ */
+export const getDeleteAttachmentUrl = (id: number) => {
+  return `/api/attachments/${id}`;
+};
+
+export const deleteAttachment = async (
+  id: number,
+  options?: RequestInit,
+): Promise<void> => {
+  return customFetch<void>(getDeleteAttachmentUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteAttachmentMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteAttachment>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteAttachment>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  const mutationKey = ["deleteAttachment"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteAttachment>>,
+    { id: number }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return deleteAttachment(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteAttachmentMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteAttachment>>
+>;
+
+export type DeleteAttachmentMutationError = ErrorType<void>;
+
+/**
+ * @summary Delete an attachment
+ */
+export const useDeleteAttachment = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteAttachment>>,
     TError,
     { id: number },
     TContext
   >;
   request?: SecondParameter<typeof customFetch>;
 }): UseMutationResult<
-  Awaited<ReturnType<typeof completeRequest>>,
+  Awaited<ReturnType<typeof deleteAttachment>>,
   TError,
   { id: number },
   TContext
 > => {
-  return useMutation(getCompleteRequestMutationOptions(options));
+  return useMutation(getDeleteAttachmentMutationOptions(options));
 };
 
 /**

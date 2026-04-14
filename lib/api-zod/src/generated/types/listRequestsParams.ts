@@ -8,6 +8,7 @@
 
 export type ListRequestsParams = {
   status?: string;
+  search?: string;
   /**
    * @nullable
    */

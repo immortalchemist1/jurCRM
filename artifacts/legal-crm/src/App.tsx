@@ -9,6 +9,7 @@ import DashboardPage from "@/pages/dashboard";
 import RequestsPage from "@/pages/requests";
 import CreateRequestPage from "@/pages/create-request";
 import RequestDetailPage from "@/pages/request-detail";
+import LawyersPage from "@/pages/lawyers";
 import { useEffect } from "react";
 
 const queryClient = new QueryClient();
@@ -42,6 +43,9 @@ function Router() {
       </Route>
       <Route path="/requests">
         <ProtectedRoute><RequestsPage /></ProtectedRoute>
+      </Route>
+      <Route path="/lawyers">
+        <ProtectedRoute><LawyersPage /></ProtectedRoute>
       </Route>
       <Route component={NotFound} />
     </Switch>

@@ -7,5 +7,6 @@
  */
 
 export interface AssignRequestBody {
-  lawyerId: number;
+  /** @nullable */
+  lawyerId: number | null;
 }

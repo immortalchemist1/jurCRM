@@ -14,6 +14,8 @@ tags:
     description: User operations
   - name: requests
     description: Legal request operations
+  - name: attachments
+    description: Attachment operations
   - name: stats
     description: Dashboard statistics
 
@@ -23,7 +25,6 @@ paths:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -46,12 +47,31 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/User"
+    post:
+      operationId: createUser
+      tags: [users]
+      summary: Create a new user (lawyer)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateUserBody"
+      responses:
+        "201":
+          description: Created user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "400":
+          description: Validation error
 
   /users/login:
     post:
       operationId: loginUser
       tags: [users]
-      summary: Login as a user (select role)
+      summary: Login as a user
       requestBody:
         required: true
         content:
@@ -68,6 +88,23 @@ paths:
         "404":
           description: User not found
 
+  /users/{id}:
+    delete:
+      operationId: deleteUser
+      tags: [users]
+      summary: Delete a user (lawyer)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+
   /requests:
     get:
       operationId: listRequests
@@ -75,6 +112,11 @@ paths:
       summary: List all legal requests
       parameters:
         - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: search
           in: query
           required: false
           schema:
@@ -156,12 +198,27 @@ paths:
                 $ref: "#/components/schemas/LegalRequest"
         "404":
           description: Not found
+    delete:
+      operationId: deleteRequest
+      tags: [requests]
+      summary: Delete a legal request
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
 
   /requests/{id}/assign:
     post:
       operationId: assignRequest
       tags: [requests]
-      summary: Assign a lawyer to a request and set it in progress
+      summary: Assign a lawyer to a request
       parameters:
         - name: id
           in: path
@@ -176,7 +233,7 @@ paths:
               $ref: "#/components/schemas/AssignRequestBody"
       responses:
         "200":
-          description: Assigned legal request
+          description: Updated
           content:
             application/json:
               schema:
@@ -184,11 +241,38 @@ paths:
         "404":
           description: Not found
 
-  /requests/{id}/complete:
+  /requests/{id}/close:
     post:
-      operationId: completeRequest
+      operationId: closeRequest
       tags: [requests]
-      summary: Mark a legal request as completed
+      summary: Close a legal request (archive)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CloseRequestBody"
+      responses:
+        "200":
+          description: Closed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LegalRequest"
+        "404":
+          description: Not found
+
+  /requests/{id}/attachments:
+    get:
+      operationId: listAttachments
+      tags: [attachments]
+      summary: List attachments for a request
       parameters:
         - name: id
           in: path
@@ -197,11 +281,51 @@ paths:
             type: integer
       responses:
         "200":
-          description: Completed legal request
+          description: List of attachments
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/LegalRequest"
+                type: array
+                items:
+                  $ref: "#/components/schemas/Attachment"
+    post:
+      operationId: addAttachment
+      tags: [attachments]
+      summary: Add an attachment to a request
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddAttachmentBody"
+      responses:
+        "201":
+          description: Added attachment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Attachment"
+
+  /attachments/{id}:
+    delete:
+      operationId: deleteAttachment
+      tags: [attachments]
+      summary: Delete an attachment
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
         "404":
           description: Not found
 
@@ -264,6 +388,21 @@ components:
         - email
         - createdAt
 
+    CreateUserBody:
+      type: object
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+        role:
+          type: string
+          enum: [secretary, lawyer]
+      required:
+        - name
+        - email
+        - role
+
     LoginBody:
       type: object
       properties:
@@ -272,36 +411,50 @@ components:
       required:
         - userId
 
+    Attachment:
+      type: object
+      properties:
+        id:
+          type: integer
+        requestId:
+          type: integer
+        fileName:
+          type: string
+        fileUrl:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+      required:
+        - id
+        - requestId
+        - fileName
+        - fileUrl
+        - createdAt
+
+    AddAttachmentBody:
+      type: object
+      properties:
+        fileName:
+          type: string
+        fileUrl:
+          type: ["string", "null"]
+      required:
+        - fileName
+
     LegalRequest:
       type: object
       properties:
         id:
           type: integer
-        title:
+        code:
+          type: ["integer", "null"]
+        dateReceived:
+          type: ["string", "null"]
+        fromWhom:
           type: string
-        description:
-          type: string
-        status:
-          type: string
-          enum: [new, in_progress, completed]
-        clientName:
-          type: string
-        clientPhone:
+        documentNumber:
           type: ["string", "null"]
-        clientEmail:
-          type: ["string", "null"]
-        fileUrl:
-          type: ["string", "null"]
-        fileName:
-          type: ["string", "null"]
-        requestType:
-          type: ["string", "null"]
-        priority:
-          type: string
-          enum: [low, medium, high]
-        notes:
-          type: ["string", "null"]
-        resolution:
+        guarantor:
           type: ["string", "null"]
         assignedToId:
           type: ["integer", "null"]
@@ -318,6 +471,29 @@ components:
             - id
             - name
             - role
+        documentType:
+          type: ["string", "null"]
+        directionType:
+          type: ["string", "null"]
+        replyTo:
+          type: ["string", "null"]
+        briefContent:
+          type: string
+        caseClosed:
+          type: boolean
+        sentAt:
+          type: ["string", "null"]
+        controlDate:
+          type: ["string", "null"]
+        status:
+          type: string
+          enum: [new, in_progress, completed]
+        notes:
+          type: ["string", "null"]
+        objectAddress:
+          type: ["string", "null"]
+        governmentAuthority:
+          type: ["string", "null"]
         createdById:
           type: integer
         createdBy:
@@ -333,96 +509,128 @@ components:
             - id
             - name
             - role
+        attachments:
+          type: array
+          items:
+            $ref: "#/components/schemas/Attachment"
         createdAt:
           type: string
         updatedAt:
           type: string
       required:
         - id
-        - title
-        - description
-        - status
-        - clientName
-        - clientPhone
-        - clientEmail
-        - fileUrl
-        - fileName
-        - requestType
-        - priority
-        - notes
-        - resolution
+        - code
+        - dateReceived
+        - fromWhom
+        - documentNumber
+        - guarantor
         - assignedToId
         - assignedTo
+        - documentType
+        - directionType
+        - replyTo
+        - briefContent
+        - caseClosed
+        - sentAt
+        - controlDate
+        - status
+        - notes
+        - objectAddress
+        - governmentAuthority
         - createdById
         - createdBy
+        - attachments
         - createdAt
         - updatedAt
 
     CreateRequestBody:
       type: object
       properties:
-        title:
+        dateReceived:
+          type: ["string", "null"]
+        fromWhom:
           type: string
-        description:
+        documentNumber:
+          type: ["string", "null"]
+        guarantor:
+          type: ["string", "null"]
+        assignedToId:
+          type: ["integer", "null"]
+        documentType:
+          type: ["string", "null"]
+        directionType:
+          type: ["string", "null"]
+        replyTo:
+          type: ["string", "null"]
+        briefContent:
           type: string
-        clientName:
-          type: string
-        clientPhone:
+        controlDate:
           type: ["string", "null"]
-        clientEmail:
+        objectAddress:
           type: ["string", "null"]
-        fileUrl:
+        governmentAuthority:
           type: ["string", "null"]
-        fileName:
-          type: ["string", "null"]
-        requestType:
-          type: ["string", "null"]
-        priority:
-          type: string
-          enum: [low, medium, high]
         createdById:
           type: integer
+        attachments:
+          type: array
+          items:
+            $ref: "#/components/schemas/AddAttachmentBody"
       required:
-        - title
-        - description
-        - clientName
-        - priority
+        - fromWhom
+        - briefContent
         - createdById
 
     UpdateRequestBody:
       type: object
       properties:
-        title:
+        dateReceived:
+          type: ["string", "null"]
+        fromWhom:
           type: string
-        description:
+        documentNumber:
+          type: ["string", "null"]
+        guarantor:
+          type: ["string", "null"]
+        assignedToId:
+          type: ["integer", "null"]
+        documentType:
+          type: ["string", "null"]
+        directionType:
+          type: ["string", "null"]
+        replyTo:
+          type: ["string", "null"]
+        briefContent:
           type: string
-        clientName:
-          type: string
-        clientPhone:
+        controlDate:
           type: ["string", "null"]
-        clientEmail:
+        sentAt:
           type: ["string", "null"]
-        fileUrl:
+        objectAddress:
           type: ["string", "null"]
-        fileName:
+        governmentAuthority:
           type: ["string", "null"]
-        requestType:
-          type: ["string", "null"]
-        priority:
-          type: string
-          enum: [low, medium, high]
         notes:
           type: ["string", "null"]
-        resolution:
-          type: ["string", "null"]
+        status:
+          type: string
+          enum: [new, in_progress, completed]
 
     AssignRequestBody:
       type: object
       properties:
         lawyerId:
-          type: integer
+          type: ["integer", "null"]
       required:
         - lawyerId
+
+    CloseRequestBody:
+      type: object
+      properties:
+        notes:
+          type: ["string", "null"]
+        sentAt:
+          type: ["string", "null"]
 
     DashboardStats:
       type: object
@@ -435,14 +643,14 @@ components:
           type: integer
         completedRequests:
           type: integer
-        myRequests:
+        overdueRequests:
           type: integer
       required:
         - totalRequests
         - newRequests
         - inProgressRequests
         - completedRequests
-        - myRequests
+        - overdueRequests
 
     StatusCount:
       type: object

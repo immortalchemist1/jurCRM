@@ -8,7 +8,6 @@
 import * as zod from "zod";
 
 /**
- * Returns server health status
  * @summary Health check
  */
 export const HealthCheckResponse = zod.object({
@@ -28,7 +27,16 @@ export const ListUsersResponseItem = zod.object({
 export const ListUsersResponse = zod.array(ListUsersResponseItem);
 
 /**
- * @summary Login as a user (select role)
+ * @summary Create a new user (lawyer)
+ */
+export const CreateUserBody = zod.object({
+  name: zod.string(),
+  email: zod.string(),
+  role: zod.enum(["secretary", "lawyer"]),
+});
+
+/**
+ * @summary Login as a user
  */
 export const LoginUserBody = zod.object({
   userId: zod.number(),
@@ -43,27 +51,28 @@ export const LoginUserResponse = zod.object({
 });
 
 /**
+ * @summary Delete a user (lawyer)
+ */
+export const DeleteUserParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+/**
  * @summary List all legal requests
  */
 export const ListRequestsQueryParams = zod.object({
   status: zod.coerce.string().optional(),
+  search: zod.coerce.string().optional(),
   assignedTo: zod.coerce.number().nullish(),
 });
 
 export const ListRequestsResponseItem = zod.object({
   id: zod.number(),
-  title: zod.string(),
-  description: zod.string(),
-  status: zod.enum(["new", "in_progress", "completed"]),
-  clientName: zod.string(),
-  clientPhone: zod.string().nullable(),
-  clientEmail: zod.string().nullable(),
-  fileUrl: zod.string().nullable(),
-  fileName: zod.string().nullable(),
-  requestType: zod.string().nullable(),
-  priority: zod.enum(["low", "medium", "high"]),
-  notes: zod.string().nullable(),
-  resolution: zod.string().nullable(),
+  code: zod.number().nullable(),
+  dateReceived: zod.string().nullable(),
+  fromWhom: zod.string(),
+  documentNumber: zod.string().nullable(),
+  guarantor: zod.string().nullable(),
   assignedToId: zod.number().nullable(),
   assignedTo: zod
     .object({
@@ -72,12 +81,32 @@ export const ListRequestsResponseItem = zod.object({
       role: zod.string(),
     })
     .nullable(),
+  documentType: zod.string().nullable(),
+  directionType: zod.string().nullable(),
+  replyTo: zod.string().nullable(),
+  briefContent: zod.string(),
+  caseClosed: zod.boolean(),
+  sentAt: zod.string().nullable(),
+  controlDate: zod.string().nullable(),
+  status: zod.enum(["new", "in_progress", "completed"]),
+  notes: zod.string().nullable(),
+  objectAddress: zod.string().nullable(),
+  governmentAuthority: zod.string().nullable(),
   createdById: zod.number(),
   createdBy: zod.object({
     id: zod.number(),
     name: zod.string(),
     role: zod.string(),
   }),
+  attachments: zod.array(
+    zod.object({
+      id: zod.number(),
+      requestId: zod.number(),
+      fileName: zod.string(),
+      fileUrl: zod.string().nullable(),
+      createdAt: zod.string(),
+    }),
+  ),
   createdAt: zod.string(),
   updatedAt: zod.string(),
 });
@@ -87,16 +116,27 @@ export const ListRequestsResponse = zod.array(ListRequestsResponseItem);
  * @summary Create a new legal request
  */
 export const CreateRequestBody = zod.object({
-  title: zod.string(),
-  description: zod.string(),
-  clientName: zod.string(),
-  clientPhone: zod.string().nullish(),
-  clientEmail: zod.string().nullish(),
-  fileUrl: zod.string().nullish(),
-  fileName: zod.string().nullish(),
-  requestType: zod.string().nullish(),
-  priority: zod.enum(["low", "medium", "high"]),
+  dateReceived: zod.string().nullish(),
+  fromWhom: zod.string(),
+  documentNumber: zod.string().nullish(),
+  guarantor: zod.string().nullish(),
+  assignedToId: zod.number().nullish(),
+  documentType: zod.string().nullish(),
+  directionType: zod.string().nullish(),
+  replyTo: zod.string().nullish(),
+  briefContent: zod.string(),
+  controlDate: zod.string().nullish(),
+  objectAddress: zod.string().nullish(),
+  governmentAuthority: zod.string().nullish(),
   createdById: zod.number(),
+  attachments: zod
+    .array(
+      zod.object({
+        fileName: zod.string(),
+        fileUrl: zod.string().nullish(),
+      }),
+    )
+    .optional(),
 });
 
 /**
@@ -108,18 +148,11 @@ export const GetRequestParams = zod.object({
 
 export const GetRequestResponse = zod.object({
   id: zod.number(),
-  title: zod.string(),
-  description: zod.string(),
-  status: zod.enum(["new", "in_progress", "completed"]),
-  clientName: zod.string(),
-  clientPhone: zod.string().nullable(),
-  clientEmail: zod.string().nullable(),
-  fileUrl: zod.string().nullable(),
-  fileName: zod.string().nullable(),
-  requestType: zod.string().nullable(),
-  priority: zod.enum(["low", "medium", "high"]),
-  notes: zod.string().nullable(),
-  resolution: zod.string().nullable(),
+  code: zod.number().nullable(),
+  dateReceived: zod.string().nullable(),
+  fromWhom: zod.string(),
+  documentNumber: zod.string().nullable(),
+  guarantor: zod.string().nullable(),
   assignedToId: zod.number().nullable(),
   assignedTo: zod
     .object({
@@ -128,12 +161,32 @@ export const GetRequestResponse = zod.object({
       role: zod.string(),
     })
     .nullable(),
+  documentType: zod.string().nullable(),
+  directionType: zod.string().nullable(),
+  replyTo: zod.string().nullable(),
+  briefContent: zod.string(),
+  caseClosed: zod.boolean(),
+  sentAt: zod.string().nullable(),
+  controlDate: zod.string().nullable(),
+  status: zod.enum(["new", "in_progress", "completed"]),
+  notes: zod.string().nullable(),
+  objectAddress: zod.string().nullable(),
+  governmentAuthority: zod.string().nullable(),
   createdById: zod.number(),
   createdBy: zod.object({
     id: zod.number(),
     name: zod.string(),
     role: zod.string(),
   }),
+  attachments: zod.array(
+    zod.object({
+      id: zod.number(),
+      requestId: zod.number(),
+      fileName: zod.string(),
+      fileUrl: zod.string().nullable(),
+      createdAt: zod.string(),
+    }),
+  ),
   createdAt: zod.string(),
   updatedAt: zod.string(),
 });
@@ -146,33 +199,30 @@ export const UpdateRequestParams = zod.object({
 });
 
 export const UpdateRequestBody = zod.object({
-  title: zod.string().optional(),
-  description: zod.string().optional(),
-  clientName: zod.string().optional(),
-  clientPhone: zod.string().nullish(),
-  clientEmail: zod.string().nullish(),
-  fileUrl: zod.string().nullish(),
-  fileName: zod.string().nullish(),
-  requestType: zod.string().nullish(),
-  priority: zod.enum(["low", "medium", "high"]).optional(),
+  dateReceived: zod.string().nullish(),
+  fromWhom: zod.string().optional(),
+  documentNumber: zod.string().nullish(),
+  guarantor: zod.string().nullish(),
+  assignedToId: zod.number().nullish(),
+  documentType: zod.string().nullish(),
+  directionType: zod.string().nullish(),
+  replyTo: zod.string().nullish(),
+  briefContent: zod.string().optional(),
+  controlDate: zod.string().nullish(),
+  sentAt: zod.string().nullish(),
+  objectAddress: zod.string().nullish(),
+  governmentAuthority: zod.string().nullish(),
   notes: zod.string().nullish(),
-  resolution: zod.string().nullish(),
+  status: zod.enum(["new", "in_progress", "completed"]).optional(),
 });
 
 export const UpdateRequestResponse = zod.object({
   id: zod.number(),
-  title: zod.string(),
-  description: zod.string(),
-  status: zod.enum(["new", "in_progress", "completed"]),
-  clientName: zod.string(),
-  clientPhone: zod.string().nullable(),
-  clientEmail: zod.string().nullable(),
-  fileUrl: zod.string().nullable(),
-  fileName: zod.string().nullable(),
-  requestType: zod.string().nullable(),
-  priority: zod.enum(["low", "medium", "high"]),
-  notes: zod.string().nullable(),
-  resolution: zod.string().nullable(),
+  code: zod.number().nullable(),
+  dateReceived: zod.string().nullable(),
+  fromWhom: zod.string(),
+  documentNumber: zod.string().nullable(),
+  guarantor: zod.string().nullable(),
   assignedToId: zod.number().nullable(),
   assignedTo: zod
     .object({
@@ -181,41 +231,61 @@ export const UpdateRequestResponse = zod.object({
       role: zod.string(),
     })
     .nullable(),
+  documentType: zod.string().nullable(),
+  directionType: zod.string().nullable(),
+  replyTo: zod.string().nullable(),
+  briefContent: zod.string(),
+  caseClosed: zod.boolean(),
+  sentAt: zod.string().nullable(),
+  controlDate: zod.string().nullable(),
+  status: zod.enum(["new", "in_progress", "completed"]),
+  notes: zod.string().nullable(),
+  objectAddress: zod.string().nullable(),
+  governmentAuthority: zod.string().nullable(),
   createdById: zod.number(),
   createdBy: zod.object({
     id: zod.number(),
     name: zod.string(),
     role: zod.string(),
   }),
+  attachments: zod.array(
+    zod.object({
+      id: zod.number(),
+      requestId: zod.number(),
+      fileName: zod.string(),
+      fileUrl: zod.string().nullable(),
+      createdAt: zod.string(),
+    }),
+  ),
   createdAt: zod.string(),
   updatedAt: zod.string(),
 });
 
 /**
- * @summary Assign a lawyer to a request and set it in progress
+ * @summary Delete a legal request
+ */
+export const DeleteRequestParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+/**
+ * @summary Assign a lawyer to a request
  */
 export const AssignRequestParams = zod.object({
   id: zod.coerce.number(),
 });
 
 export const AssignRequestBody = zod.object({
-  lawyerId: zod.number(),
+  lawyerId: zod.number().nullable(),
 });
 
 export const AssignRequestResponse = zod.object({
   id: zod.number(),
-  title: zod.string(),
-  description: zod.string(),
-  status: zod.enum(["new", "in_progress", "completed"]),
-  clientName: zod.string(),
-  clientPhone: zod.string().nullable(),
-  clientEmail: zod.string().nullable(),
-  fileUrl: zod.string().nullable(),
-  fileName: zod.string().nullable(),
-  requestType: zod.string().nullable(),
-  priority: zod.enum(["low", "medium", "high"]),
-  notes: zod.string().nullable(),
-  resolution: zod.string().nullable(),
+  code: zod.number().nullable(),
+  dateReceived: zod.string().nullable(),
+  fromWhom: zod.string(),
+  documentNumber: zod.string().nullable(),
+  guarantor: zod.string().nullable(),
   assignedToId: zod.number().nullable(),
   assignedTo: zod
     .object({
@@ -224,37 +294,55 @@ export const AssignRequestResponse = zod.object({
       role: zod.string(),
     })
     .nullable(),
+  documentType: zod.string().nullable(),
+  directionType: zod.string().nullable(),
+  replyTo: zod.string().nullable(),
+  briefContent: zod.string(),
+  caseClosed: zod.boolean(),
+  sentAt: zod.string().nullable(),
+  controlDate: zod.string().nullable(),
+  status: zod.enum(["new", "in_progress", "completed"]),
+  notes: zod.string().nullable(),
+  objectAddress: zod.string().nullable(),
+  governmentAuthority: zod.string().nullable(),
   createdById: zod.number(),
   createdBy: zod.object({
     id: zod.number(),
     name: zod.string(),
     role: zod.string(),
   }),
+  attachments: zod.array(
+    zod.object({
+      id: zod.number(),
+      requestId: zod.number(),
+      fileName: zod.string(),
+      fileUrl: zod.string().nullable(),
+      createdAt: zod.string(),
+    }),
+  ),
   createdAt: zod.string(),
   updatedAt: zod.string(),
 });
 
 /**
- * @summary Mark a legal request as completed
+ * @summary Close a legal request (archive)
  */
-export const CompleteRequestParams = zod.object({
+export const CloseRequestParams = zod.object({
   id: zod.coerce.number(),
 });
 
-export const CompleteRequestResponse = zod.object({
+export const CloseRequestBody = zod.object({
+  notes: zod.string().nullish(),
+  sentAt: zod.string().nullish(),
+});
+
+export const CloseRequestResponse = zod.object({
   id: zod.number(),
-  title: zod.string(),
-  description: zod.string(),
-  status: zod.enum(["new", "in_progress", "completed"]),
-  clientName: zod.string(),
-  clientPhone: zod.string().nullable(),
-  clientEmail: zod.string().nullable(),
-  fileUrl: zod.string().nullable(),
-  fileName: zod.string().nullable(),
-  requestType: zod.string().nullable(),
-  priority: zod.enum(["low", "medium", "high"]),
-  notes: zod.string().nullable(),
-  resolution: zod.string().nullable(),
+  code: zod.number().nullable(),
+  dateReceived: zod.string().nullable(),
+  fromWhom: zod.string(),
+  documentNumber: zod.string().nullable(),
+  guarantor: zod.string().nullable(),
   assignedToId: zod.number().nullable(),
   assignedTo: zod
     .object({
@@ -263,14 +351,69 @@ export const CompleteRequestResponse = zod.object({
       role: zod.string(),
     })
     .nullable(),
+  documentType: zod.string().nullable(),
+  directionType: zod.string().nullable(),
+  replyTo: zod.string().nullable(),
+  briefContent: zod.string(),
+  caseClosed: zod.boolean(),
+  sentAt: zod.string().nullable(),
+  controlDate: zod.string().nullable(),
+  status: zod.enum(["new", "in_progress", "completed"]),
+  notes: zod.string().nullable(),
+  objectAddress: zod.string().nullable(),
+  governmentAuthority: zod.string().nullable(),
   createdById: zod.number(),
   createdBy: zod.object({
     id: zod.number(),
     name: zod.string(),
     role: zod.string(),
   }),
+  attachments: zod.array(
+    zod.object({
+      id: zod.number(),
+      requestId: zod.number(),
+      fileName: zod.string(),
+      fileUrl: zod.string().nullable(),
+      createdAt: zod.string(),
+    }),
+  ),
   createdAt: zod.string(),
   updatedAt: zod.string(),
+});
+
+/**
+ * @summary List attachments for a request
+ */
+export const ListAttachmentsParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const ListAttachmentsResponseItem = zod.object({
+  id: zod.number(),
+  requestId: zod.number(),
+  fileName: zod.string(),
+  fileUrl: zod.string().nullable(),
+  createdAt: zod.string(),
+});
+export const ListAttachmentsResponse = zod.array(ListAttachmentsResponseItem);
+
+/**
+ * @summary Add an attachment to a request
+ */
+export const AddAttachmentParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const AddAttachmentBody = zod.object({
+  fileName: zod.string(),
+  fileUrl: zod.string().nullish(),
+});
+
+/**
+ * @summary Delete an attachment
+ */
+export const DeleteAttachmentParams = zod.object({
+  id: zod.coerce.number(),
 });
 
 /**
@@ -281,7 +424,7 @@ export const GetDashboardStatsResponse = zod.object({
   newRequests: zod.number(),
   inProgressRequests: zod.number(),
   completedRequests: zod.number(),
-  myRequests: zod.number(),
+  overdueRequests: zod.number(),
 });
 
 /**

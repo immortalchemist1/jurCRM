@@ -6,20 +6,23 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from "./addAttachmentBody";
 export * from "./assignRequestBody";
+export * from "./attachment";
+export * from "./closeRequestBody";
 export * from "./createRequestBody";
-export * from "./createRequestBodyPriority";
+export * from "./createUserBody";
+export * from "./createUserBodyRole";
 export * from "./dashboardStats";
 export * from "./healthStatus";
 export * from "./legalRequest";
 export * from "./legalRequestAssignedTo";
 export * from "./legalRequestCreatedBy";
-export * from "./legalRequestPriority";
 export * from "./legalRequestStatus";
 export * from "./listRequestsParams";
 export * from "./loginBody";
 export * from "./statusCount";
 export * from "./updateRequestBody";
-export * from "./updateRequestBodyPriority";
+export * from "./updateRequestBodyStatus";
 export * from "./user";
 export * from "./userRole";

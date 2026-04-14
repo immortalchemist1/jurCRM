@@ -1,10 +1,13 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRoute, useLocation } from "wouter";
 import {
   useGetRequest,
-  useAssignRequest,
-  useCompleteRequest,
   useUpdateRequest,
+  useCloseRequest,
+  useAssignRequest,
+  useAddAttachment,
+  useDeleteAttachment,
+  useListUsers,
   getListRequestsQueryKey,
   getGetRequestQueryKey,
   getGetDashboardStatsQueryKey,
@@ -13,40 +16,16 @@ import {
 import { useAuth } from "@/lib/auth";
 import { useQueryClient } from "@tanstack/react-query";
 import Layout from "@/components/Layout";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { STATUS_LABELS, PRIORITY_LABELS, REQUEST_TYPE_LABELS, ROLE_LABELS } from "@/lib/constants";
-import { ArrowLeft, ExternalLink, User, Calendar, Phone, Mail, FileText, CheckCircle2, Briefcase } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
+import { STATUS_LABELS, STATUS_COLORS, DOCUMENT_TYPES, DIRECTION_TYPES } from "@/lib/constants";
+import { ArrowLeft, ExternalLink, X, Plus, Save, CheckSquare } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-
-function StatusBadge({ status }: { status: string }) {
-  const colors: Record<string, string> = {
-    new: "bg-blue-100 text-blue-800 border-blue-200",
-    in_progress: "bg-amber-100 text-amber-800 border-amber-200",
-    completed: "bg-emerald-100 text-emerald-800 border-emerald-200",
-  };
-  return (
-    <span className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-medium border ${colors[status] || "bg-gray-100 text-gray-800"}`}>
-      {STATUS_LABELS[status] || status}
-    </span>
-  );
-}
-
-function PriorityBadge({ priority }: { priority: string }) {
-  const colors: Record<string, string> = {
-    high: "bg-red-100 text-red-800 border-red-200",
-    medium: "bg-yellow-100 text-yellow-800 border-yellow-200",
-    low: "bg-gray-100 text-gray-700 border-gray-200",
-  };
-  return (
-    <span className={`inline-flex items-center px-2.5 py-0.5 rounded text-xs font-medium border ${colors[priority] || "bg-gray-100 text-gray-800"}`}>
-      {PRIORITY_LABELS[priority] || priority}
-    </span>
-  );
-}
 
 export default function RequestDetailPage() {
   const { user } = useAuth();
@@ -57,28 +36,40 @@ export default function RequestDetailPage() {
   const { toast } = useToast();
 
   const { data: request, isLoading } = useGetRequest(id, { query: { enabled: !!id } });
+  const { data: users } = useListUsers();
+  const lawyers = users?.filter(u => u.role === "lawyer") || [];
 
-  const assignMutation = useAssignRequest();
-  const completeMutation = useCompleteRequest();
   const updateMutation = useUpdateRequest();
+  const closeMutation = useCloseRequest();
+  const assignMutation = useAssignRequest();
+  const addAttMutation = useAddAttachment();
+  const deleteAttMutation = useDeleteAttachment();
 
-  const [lawyerNotes, setLawyerNotes] = useState("");
-  const [resolution, setResolution] = useState("");
-  const [notesInitialized, setNotesInitialized] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [form, setForm] = useState<Record<string, string | number | boolean | null>>({});
+  const [newAtt, setNewAtt] = useState({ fileName: "", fileUrl: "" });
+  const [closeNotes, setCloseNotes] = useState("");
 
-  if (request && !notesInitialized) {
-    setLawyerNotes(request.notes || "");
-    setResolution(request.resolution || "");
-    setNotesInitialized(true);
-  }
-
-  const canTakeWork =
-    user?.role === "lawyer" && request?.status === "new";
-
-  const canComplete =
-    user?.role === "lawyer" &&
-    request?.status === "in_progress" &&
-    request?.assignedToId === user?.id;
+  useEffect(() => {
+    if (request && !editing) {
+      setForm({
+        fromWhom: request.fromWhom || "",
+        documentNumber: request.documentNumber || "",
+        guarantor: request.guarantor || "",
+        assignedToId: request.assignedToId ?? "",
+        documentType: request.documentType || "",
+        directionType: request.directionType || "",
+        replyTo: request.replyTo || "",
+        briefContent: request.briefContent || "",
+        controlDate: request.controlDate || "",
+        sentAt: request.sentAt || "",
+        dateReceived: request.dateReceived || "",
+        objectAddress: request.objectAddress || "",
+        governmentAuthority: request.governmentAuthority || "",
+        notes: request.notes || "",
+      });
+    }
+  }, [request]);
 
   const invalidateAll = () => {
     queryClient.invalidateQueries({ queryKey: getListRequestsQueryKey() });
@@ -87,256 +78,319 @@ export default function RequestDetailPage() {
     queryClient.invalidateQueries({ queryKey: getGetStatsByStatusQueryKey() });
   };
 
-  const handleTakeWork = () => {
-    if (!user) return;
-    assignMutation.mutate(
-      { id, data: { lawyerId: user.id } },
+  const setField = (field: string, value: string | number | boolean | null) =>
+    setForm(prev => ({ ...prev, [field]: value }));
+
+  const handleSave = () => {
+    const assignedToId = form.assignedToId ? parseInt(form.assignedToId as string) : null;
+    updateMutation.mutate(
+      {
+        id,
+        data: {
+          fromWhom: form.fromWhom as string,
+          documentNumber: (form.documentNumber as string) || null,
+          guarantor: (form.guarantor as string) || null,
+          assignedToId,
+          documentType: (form.documentType as string) || null,
+          directionType: (form.directionType as string) || null,
+          replyTo: (form.replyTo as string) || null,
+          briefContent: form.briefContent as string,
+          controlDate: (form.controlDate as string) || null,
+          sentAt: (form.sentAt as string) || null,
+          dateReceived: (form.dateReceived as string) || null,
+          objectAddress: (form.objectAddress as string) || null,
+          governmentAuthority: (form.governmentAuthority as string) || null,
+          notes: (form.notes as string) || null,
+        },
+      },
       {
         onSuccess: () => {
           invalidateAll();
-          toast({ title: "Заявка взята в работу", description: "Вы назначены ответственным юристом." });
+          setEditing(false);
+          toast({ title: "Сохранено" });
         },
-        onError: () => {
-          toast({ title: "Ошибка", description: "Не удалось взять заявку.", variant: "destructive" });
-        },
+        onError: () => toast({ title: "Ошибка", variant: "destructive" }),
       }
     );
   };
 
-  const handleComplete = () => {
-    updateMutation.mutate(
-      { id, data: { notes: lawyerNotes || null, resolution: resolution || null } },
+  const handleClose = () => {
+    closeMutation.mutate(
+      { id, data: { notes: closeNotes || null, sentAt: new Date().toISOString().split("T")[0] } },
       {
         onSuccess: () => {
-          completeMutation.mutate(
-            { id },
-            {
-              onSuccess: () => {
-                invalidateAll();
-                toast({ title: "Заявка завершена", description: "Заявка успешно закрыта." });
-              },
-              onError: () => {
-                toast({ title: "Ошибка", description: "Не удалось завершить заявку.", variant: "destructive" });
-              },
-            }
-          );
+          invalidateAll();
+          toast({ title: "Дело закрыто", description: "Заявка переведена в архив." });
         },
+        onError: () => toast({ title: "Ошибка", variant: "destructive" }),
       }
     );
   };
+
+  const handleAddAtt = () => {
+    if (!newAtt.fileName.trim()) return;
+    addAttMutation.mutate(
+      { id, data: { fileName: newAtt.fileName, fileUrl: newAtt.fileUrl || null } },
+      {
+        onSuccess: () => {
+          invalidateAll();
+          setNewAtt({ fileName: "", fileUrl: "" });
+        },
+        onError: () => toast({ title: "Ошибка добавления вложения", variant: "destructive" }),
+      }
+    );
+  };
+
+  const handleDeleteAtt = (attId: number) => {
+    deleteAttMutation.mutate(
+      { id: attId },
+      { onSuccess: () => invalidateAll() }
+    );
+  };
+
+  const isLawyer = user?.role === "lawyer";
+  const isSecretary = user?.role === "secretary";
+  const canEdit = isSecretary || (isLawyer && request?.assignedToId === user?.id);
+  const isClosed = request?.status === "completed";
+
+  const F = (field: string) => (editing && canEdit ? (
+    <Input
+      value={form[field] as string || ""}
+      onChange={e => setField(field, e.target.value)}
+      className="h-7 border-0 shadow-none focus-visible:ring-0 p-0 w-full"
+    />
+  ) : <span className="text-sm">{(request as Record<string, unknown>)?.[field] as string || "—"}</span>);
 
   return (
     <Layout>
-      <div className="p-8 max-w-4xl mx-auto space-y-6">
-        <div className="flex items-center gap-3">
-          <Button variant="ghost" size="sm" onClick={() => setLocation("/requests")}>
-            <ArrowLeft className="h-4 w-4 mr-1" />
-            Назад к заявкам
-          </Button>
+      <div className="p-4 max-w-3xl mx-auto space-y-3">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Button variant="ghost" size="sm" onClick={() => setLocation("/requests")}>
+              <ArrowLeft className="h-4 w-4 mr-1" />
+              Назад
+            </Button>
+            {!isLoading && request && (
+              <span className={`text-xs font-medium px-2.5 py-1 rounded-full border ${STATUS_COLORS[request.status] || ""}`}>
+                {STATUS_LABELS[request.status] || request.status}
+              </span>
+            )}
+          </div>
+          <div className="flex gap-2">
+            {canEdit && !isClosed && (
+              editing ? (
+                <>
+                  <Button size="sm" variant="outline" onClick={() => setEditing(false)}>Отмена</Button>
+                  <Button size="sm" onClick={handleSave} disabled={updateMutation.isPending}>
+                    <Save className="h-3.5 w-3.5 mr-1.5" />
+                    Сохранить
+                  </Button>
+                </>
+              ) : (
+                <Button size="sm" variant="outline" onClick={() => setEditing(true)}>
+                  Редактировать
+                </Button>
+              )
+            )}
+          </div>
         </div>
 
         {isLoading ? (
-          <div className="space-y-4">
-            <Skeleton className="h-10 w-2/3" />
-            <Skeleton className="h-32 w-full" />
-            <Skeleton className="h-32 w-full" />
-          </div>
+          <div className="space-y-3"><Skeleton className="h-8 w-32" /><Skeleton className="h-64 w-full" /></div>
         ) : !request ? (
-          <Card>
-            <CardContent className="p-12 text-center">
-              <p className="text-muted-foreground">Заявка не найдена</p>
-            </CardContent>
-          </Card>
+          <p className="text-muted-foreground text-center py-12">Заявка не найдена</p>
         ) : (
           <>
-            <div className="flex items-start justify-between gap-4">
-              <div className="flex-1">
-                <div className="flex items-center gap-3 flex-wrap mb-2">
-                  <StatusBadge status={request.status} />
-                  <PriorityBadge priority={request.priority} />
-                  {request.requestType && (
-                    <span className="text-xs text-muted-foreground bg-muted px-2 py-0.5 rounded">
-                      {REQUEST_TYPE_LABELS[request.requestType] || request.requestType}
-                    </span>
-                  )}
-                </div>
-                <h1 className="text-2xl font-bold text-foreground">{request.title}</h1>
-              </div>
-              {canTakeWork && (
-                <Button onClick={handleTakeWork} disabled={assignMutation.isPending}>
-                  <Briefcase className="h-4 w-4 mr-2" />
-                  {assignMutation.isPending ? "Загрузка..." : "Взять в работу"}
-                </Button>
-              )}
-            </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              <div className="lg:col-span-2 space-y-4">
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="text-base">Описание заявки</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <p className="text-sm text-foreground leading-relaxed whitespace-pre-wrap">{request.description}</p>
-                  </CardContent>
-                </Card>
-
-                {request.fileUrl || request.fileName ? (
-                  <Card>
-                    <CardHeader>
-                      <CardTitle className="text-base">Прикреплённый документ</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                      <div className="flex items-center gap-3 p-3 bg-muted/50 rounded-lg border border-border">
-                        <FileText className="h-5 w-5 text-primary flex-shrink-0" />
-                        <div className="flex-1 min-w-0">
-                          <p className="text-sm font-medium text-foreground truncate">{request.fileName || "Документ"}</p>
-                          {request.fileUrl && (
-                            <p className="text-xs text-muted-foreground truncate">{request.fileUrl}</p>
+            <Card>
+              <CardContent className="p-0">
+                <table className="w-full border-collapse text-sm">
+                  <tbody>
+                    <tr className="border-b border-border">
+                      <td className="p-3 bg-muted/30 font-medium w-36 border-r border-border">Код</td>
+                      <td className="p-3 border-r border-border font-mono font-bold">{request.id}</td>
+                      <td className="p-3 bg-muted/30 font-medium w-36 border-r border-border">Дата поступления</td>
+                      <td className="p-3">
+                        {editing && canEdit ? (
+                          <Input type="date" value={form.dateReceived as string || ""} onChange={e => setField("dateReceived", e.target.value)} className="h-7 border-0 shadow-none focus-visible:ring-0 p-0" />
+                        ) : request.dateReceived ? new Date(request.dateReceived).toLocaleDateString("ru-RU") : "—"}
+                      </td>
+                    </tr>
+                    <tr className="border-b border-border">
+                      <td className="p-3 bg-muted/30 font-medium border-r border-border">От кого</td>
+                      <td className="p-3 border-r border-border">{F("fromWhom")}</td>
+                      <td className="p-3 bg-muted/30 font-medium border-r border-border">Номер</td>
+                      <td className="p-3">{F("documentNumber")}</td>
+                    </tr>
+                    <tr className="border-b border-border">
+                      <td className="p-3 bg-muted/30 font-medium border-r border-border">Поручитель</td>
+                      <td className="p-3 border-r border-border">{F("guarantor")}</td>
+                      <td className="p-3 bg-muted/30 font-medium border-r border-border">Юрист</td>
+                      <td className="p-3">
+                        {editing && canEdit ? (
+                          <Select value={form.assignedToId ? String(form.assignedToId) : "none"} onValueChange={v => setField("assignedToId", v === "none" ? "" : v)}>
+                            <SelectTrigger className="h-7 border-0 shadow-none focus:ring-0 p-0">
+                              <SelectValue placeholder="Не назначен" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="none">— не назначен —</SelectItem>
+                              {lawyers.map(l => <SelectItem key={l.id} value={l.id.toString()}>{l.name}</SelectItem>)}
+                            </SelectContent>
+                          </Select>
+                        ) : request.assignedTo ? (
+                          <span className="font-medium">{request.assignedTo.name}</span>
+                        ) : <span className="text-muted-foreground">—</span>}
+                      </td>
+                    </tr>
+                    <tr className="border-b border-border">
+                      <td className="p-3 bg-muted/30 font-medium border-r border-border">Вид документа</td>
+                      <td className="p-3 border-r border-border">
+                        {editing && canEdit ? (
+                          <Select value={form.documentType as string || ""} onValueChange={v => setField("documentType", v)}>
+                            <SelectTrigger className="h-7 border-0 shadow-none focus:ring-0 p-0">
+                              <SelectValue placeholder="Выбрать" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {DOCUMENT_TYPES.map(t => <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>)}
+                            </SelectContent>
+                          </Select>
+                        ) : DOCUMENT_TYPES.find(t => t.value === request.documentType)?.label || request.documentType || "—"}
+                      </td>
+                      <td className="p-3 bg-muted/30 font-medium border-r border-border">Тип</td>
+                      <td className="p-3">
+                        {editing && canEdit ? (
+                          <Select value={form.directionType as string || ""} onValueChange={v => setField("directionType", v)}>
+                            <SelectTrigger className="h-7 border-0 shadow-none focus:ring-0 p-0">
+                              <SelectValue placeholder="Выбрать" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {DIRECTION_TYPES.map(t => <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>)}
+                            </SelectContent>
+                          </Select>
+                        ) : DIRECTION_TYPES.find(t => t.value === request.directionType)?.label || request.directionType || "—"}
+                      </td>
+                    </tr>
+                    <tr className="border-b border-border">
+                      <td className="p-3 bg-muted/30 font-medium border-r border-border">Ответить кому</td>
+                      <td className="p-3" colSpan={3}>{F("replyTo")}</td>
+                    </tr>
+                    {(request.objectAddress || request.governmentAuthority || editing) && (
+                      <tr className="border-b border-border">
+                        <td className="p-3 bg-muted/30 font-medium border-r border-border">Адрес объекта</td>
+                        <td className="p-3 border-r border-border">{F("objectAddress")}</td>
+                        <td className="p-3 bg-muted/30 font-medium border-r border-border">Гос. орган</td>
+                        <td className="p-3">{F("governmentAuthority")}</td>
+                      </tr>
+                    )}
+                    <tr className="border-b border-border">
+                      <td className="p-3 bg-muted/30 font-medium border-r border-border align-top pt-3">Краткое содержание</td>
+                      <td className="p-3" colSpan={3}>
+                        {editing && canEdit ? (
+                          <Textarea value={form.briefContent as string || ""} onChange={e => setField("briefContent", e.target.value)} className="border-0 shadow-none focus-visible:ring-0 p-0 min-h-[80px] resize-none w-full" />
+                        ) : <p className="whitespace-pre-wrap text-sm">{request.briefContent || "—"}</p>}
+                      </td>
+                    </tr>
+                    <tr className="border-b border-border">
+                      <td className="p-3 bg-muted/30 font-medium border-r border-border align-top pt-3">Оригинальные документы</td>
+                      <td className="p-3" colSpan={3}>
+                        <div className="space-y-1.5">
+                          {request.attachments.map(att => (
+                            <div key={att.id} className="flex items-center gap-2 group">
+                              <span className="text-sm flex-1">{att.fileName}</span>
+                              {att.fileUrl && (
+                                <a href={att.fileUrl} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
+                                  <ExternalLink className="h-3.5 w-3.5" />
+                                </a>
+                              )}
+                              {!isClosed && (
+                                <button onClick={() => handleDeleteAtt(att.id)} className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-destructive transition-opacity">
+                                  <X className="h-3.5 w-3.5" />
+                                </button>
+                              )}
+                            </div>
+                          ))}
+                          {request.attachments.length === 0 && <span className="text-muted-foreground text-sm">Нет вложений</span>}
+                          {!isClosed && (
+                            <div className="flex gap-2 items-center pt-1">
+                              <Input
+                                placeholder="Название документа"
+                                value={newAtt.fileName}
+                                onChange={e => setNewAtt(prev => ({ ...prev, fileName: e.target.value }))}
+                                className="h-7 text-sm flex-1"
+                              />
+                              <Input
+                                placeholder="Ссылка (опционально)"
+                                value={newAtt.fileUrl}
+                                onChange={e => setNewAtt(prev => ({ ...prev, fileUrl: e.target.value }))}
+                                className="h-7 text-sm flex-1"
+                              />
+                              <Button size="sm" variant="outline" onClick={handleAddAtt} disabled={!newAtt.fileName.trim() || addAttMutation.isPending} className="h-7 px-2">
+                                <Plus className="h-3.5 w-3.5" />
+                              </Button>
+                            </div>
                           )}
                         </div>
-                        {request.fileUrl && (
-                          <a href={request.fileUrl} target="_blank" rel="noopener noreferrer">
-                            <Button variant="ghost" size="sm">
-                              <ExternalLink className="h-4 w-4" />
-                            </Button>
-                          </a>
-                        )}
-                      </div>
-                    </CardContent>
-                  </Card>
-                ) : null}
-
-                {request.notes && !canComplete ? (
-                  <Card>
-                    <CardHeader>
-                      <CardTitle className="text-base">Заметки юриста</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                      <p className="text-sm text-foreground whitespace-pre-wrap">{request.notes}</p>
-                    </CardContent>
-                  </Card>
-                ) : null}
-
-                {request.resolution && (
-                  <Card className="border-emerald-200 bg-emerald-50/50">
-                    <CardHeader>
-                      <CardTitle className="text-base text-emerald-800 flex items-center gap-2">
-                        <CheckCircle2 className="h-4 w-4" />
-                        Решение
-                      </CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                      <p className="text-sm text-emerald-900 whitespace-pre-wrap">{request.resolution}</p>
-                    </CardContent>
-                  </Card>
-                )}
-
-                {canComplete && (
-                  <Card className="border-primary/20">
-                    <CardHeader>
-                      <CardTitle className="text-base">Заполнить результат</CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
-                      <div>
-                        <Label htmlFor="lawyerNotes">Заметки по делу</Label>
-                        <Textarea
-                          id="lawyerNotes"
-                          placeholder="Опишите проделанную работу, важные детали..."
-                          value={lawyerNotes}
-                          onChange={(e) => setLawyerNotes(e.target.value)}
-                          className="mt-1 min-h-[100px]"
-                        />
-                      </div>
-                      <div>
-                        <Label htmlFor="resolution">Итоговое решение *</Label>
-                        <Textarea
-                          id="resolution"
-                          placeholder="Опишите принятое решение по заявке..."
-                          value={resolution}
-                          onChange={(e) => setResolution(e.target.value)}
-                          className="mt-1 min-h-[100px]"
-                        />
-                      </div>
-                      <Button
-                        onClick={handleComplete}
-                        disabled={completeMutation.isPending || updateMutation.isPending || !resolution.trim()}
-                        className="w-full"
-                      >
-                        <CheckCircle2 className="h-4 w-4 mr-2" />
-                        {completeMutation.isPending || updateMutation.isPending ? "Сохранение..." : "Завершить заявку"}
-                      </Button>
-                    </CardContent>
-                  </Card>
-                )}
-              </div>
-
-              <div className="space-y-4">
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="text-base">Клиент</CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-3">
-                    <div className="flex items-start gap-2">
-                      <User className="h-4 w-4 text-muted-foreground mt-0.5 flex-shrink-0" />
-                      <span className="text-sm font-medium">{request.clientName}</span>
-                    </div>
-                    {request.clientPhone && (
-                      <div className="flex items-center gap-2">
-                        <Phone className="h-4 w-4 text-muted-foreground flex-shrink-0" />
-                        <span className="text-sm text-muted-foreground">{request.clientPhone}</span>
-                      </div>
-                    )}
-                    {request.clientEmail && (
-                      <div className="flex items-center gap-2">
-                        <Mail className="h-4 w-4 text-muted-foreground flex-shrink-0" />
-                        <span className="text-sm text-muted-foreground break-all">{request.clientEmail}</span>
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
-
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="text-base">Информация</CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-3 text-sm">
-                    <div>
-                      <p className="text-muted-foreground text-xs uppercase tracking-wide mb-1">Создал</p>
-                      <div className="flex items-center gap-2">
-                        <User className="h-3.5 w-3.5 text-muted-foreground" />
-                        <span>{request.createdBy?.name}</span>
-                        <span className="text-xs text-muted-foreground">({ROLE_LABELS[request.createdBy?.role || ""] || request.createdBy?.role})</span>
-                      </div>
-                    </div>
-                    <div>
-                      <p className="text-muted-foreground text-xs uppercase tracking-wide mb-1">Ответственный юрист</p>
-                      {request.assignedTo ? (
+                      </td>
+                    </tr>
+                    <tr className="border-b border-border">
+                      <td className="p-3 bg-muted/30 font-medium border-r border-border">Дело закрыто</td>
+                      <td className="p-3 border-r border-border">
                         <div className="flex items-center gap-2">
-                          <User className="h-3.5 w-3.5 text-primary" />
-                          <span className="font-medium">{request.assignedTo.name}</span>
+                          <Checkbox checked={request.caseClosed} disabled className="opacity-80" />
+                          <span className="text-sm">{request.caseClosed ? "Да" : "Нет"}</span>
                         </div>
-                      ) : (
-                        <span className="text-muted-foreground italic">Не назначен</span>
-                      )}
-                    </div>
-                    <div>
-                      <p className="text-muted-foreground text-xs uppercase tracking-wide mb-1">Дата создания</p>
-                      <div className="flex items-center gap-2">
-                        <Calendar className="h-3.5 w-3.5 text-muted-foreground" />
-                        <span>{new Date(request.createdAt).toLocaleDateString("ru-RU", { year: "numeric", month: "long", day: "numeric" })}</span>
-                      </div>
-                    </div>
-                    {request.updatedAt !== request.createdAt && (
-                      <div>
-                        <p className="text-muted-foreground text-xs uppercase tracking-wide mb-1">Обновлено</p>
-                        <span>{new Date(request.updatedAt).toLocaleDateString("ru-RU", { year: "numeric", month: "long", day: "numeric" })}</span>
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
-              </div>
-            </div>
+                      </td>
+                      <td className="p-3 bg-muted/30 font-medium border-r border-border">Когда отправлено</td>
+                      <td className="p-3">
+                        {editing && canEdit ? (
+                          <Input type="date" value={form.sentAt as string || ""} onChange={e => setField("sentAt", e.target.value)} className="h-7 border-0 shadow-none focus-visible:ring-0 p-0 w-36" />
+                        ) : request.sentAt ? new Date(request.sentAt).toLocaleDateString("ru-RU") : "—"}
+                      </td>
+                    </tr>
+                    <tr>
+                      <td className="p-3 bg-muted/30 font-medium border-r border-border">Контрольная дата</td>
+                      <td className="p-3" colSpan={3}>
+                        {editing && canEdit ? (
+                          <Input type="date" value={form.controlDate as string || ""} onChange={e => setField("controlDate", e.target.value)} className="h-7 border-0 shadow-none focus-visible:ring-0 p-0 w-36" />
+                        ) : request.controlDate ? new Date(request.controlDate).toLocaleDateString("ru-RU") : "—"}
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </CardContent>
+            </Card>
+
+            {/* Notes section for lawyers */}
+            {(request.notes || (isLawyer && !isClosed)) && (
+              <Card>
+                <CardContent className="p-4">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-2">Заметки юриста</p>
+                  {editing && canEdit ? (
+                    <Textarea value={form.notes as string || ""} onChange={e => setField("notes", e.target.value)} className="min-h-[80px] resize-none" placeholder="Заметки по делу..." />
+                  ) : <p className="text-sm whitespace-pre-wrap">{request.notes || "—"}</p>}
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Close request */}
+            {!isClosed && (isSecretary || (isLawyer && request.assignedToId === user?.id)) && (
+              <Card className="border-amber-200 bg-amber-50/50">
+                <CardContent className="p-4 space-y-3">
+                  <p className="text-sm font-semibold text-amber-800 flex items-center gap-2">
+                    <CheckSquare className="h-4 w-4" /> Закрыть дело
+                  </p>
+                  <Textarea
+                    value={closeNotes}
+                    onChange={e => setCloseNotes(e.target.value)}
+                    placeholder="Примечание при закрытии (опционально)..."
+                    className="min-h-[60px] resize-none"
+                  />
+                  <Button onClick={handleClose} disabled={closeMutation.isPending} className="bg-blue-600 hover:bg-blue-700 text-white">
+                    <CheckSquare className="h-4 w-4 mr-2" />
+                    {closeMutation.isPending ? "Закрытие..." : "Перевести в архив"}
+                  </Button>
+                </CardContent>
+              </Card>
+            )}
           </>
         )}
       </div>

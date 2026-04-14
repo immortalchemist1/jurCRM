@@ -5,25 +5,34 @@
  * Legal CRM API specification
  * OpenAPI spec version: 0.1.0
  */
-import type { UpdateRequestBodyPriority } from "./updateRequestBodyPriority";
+import type { UpdateRequestBodyStatus } from "./updateRequestBodyStatus";
 
 export interface UpdateRequestBody {
-  title?: string;
-  description?: string;
-  clientName?: string;
   /** @nullable */
-  clientPhone?: string | null;
+  dateReceived?: string | null;
+  fromWhom?: string;
   /** @nullable */
-  clientEmail?: string | null;
+  documentNumber?: string | null;
   /** @nullable */
-  fileUrl?: string | null;
+  guarantor?: string | null;
   /** @nullable */
-  fileName?: string | null;
+  assignedToId?: number | null;
   /** @nullable */
-  requestType?: string | null;
-  priority?: UpdateRequestBodyPriority;
+  documentType?: string | null;
+  /** @nullable */
+  directionType?: string | null;
+  /** @nullable */
+  replyTo?: string | null;
+  briefContent?: string;
+  /** @nullable */
+  controlDate?: string | null;
+  /** @nullable */
+  sentAt?: string | null;
+  /** @nullable */
+  objectAddress?: string | null;
+  /** @nullable */
+  governmentAuthority?: string | null;
   /** @nullable */
   notes?: string | null;
-  /** @nullable */
-  resolution?: string | null;
+  status?: UpdateRequestBodyStatus;
 }

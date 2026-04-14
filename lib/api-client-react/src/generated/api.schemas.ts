@@ -24,27 +24,38 @@ export interface User {
   createdAt: string;
 }
 
+export type CreateUserBodyRole =
+  (typeof CreateUserBodyRole)[keyof typeof CreateUserBodyRole];
+
+export const CreateUserBodyRole = {
+  secretary: "secretary",
+  lawyer: "lawyer",
+} as const;
+
+export interface CreateUserBody {
+  name: string;
+  email: string;
+  role: CreateUserBodyRole;
+}
+
 export interface LoginBody {
   userId: number;
 }
 
-export type LegalRequestStatus =
-  (typeof LegalRequestStatus)[keyof typeof LegalRequestStatus];
+export interface Attachment {
+  id: number;
+  requestId: number;
+  fileName: string;
+  /** @nullable */
+  fileUrl: string | null;
+  createdAt: string;
+}
 
-export const LegalRequestStatus = {
-  new: "new",
-  in_progress: "in_progress",
-  completed: "completed",
-} as const;
-
-export type LegalRequestPriority =
-  (typeof LegalRequestPriority)[keyof typeof LegalRequestPriority];
-
-export const LegalRequestPriority = {
-  low: "low",
-  medium: "medium",
-  high: "high",
-} as const;
+export interface AddAttachmentBody {
+  fileName: string;
+  /** @nullable */
+  fileUrl?: string | null;
+}
 
 /**
  * @nullable
@@ -55,6 +66,15 @@ export type LegalRequestAssignedTo = {
   role: string;
 } | null;
 
+export type LegalRequestStatus =
+  (typeof LegalRequestStatus)[keyof typeof LegalRequestStatus];
+
+export const LegalRequestStatus = {
+  new: "new",
+  in_progress: "in_progress",
+  completed: "completed",
+} as const;
+
 export type LegalRequestCreatedBy = {
   id: number;
   name: string;
@@ -63,94 +83,121 @@ export type LegalRequestCreatedBy = {
 
 export interface LegalRequest {
   id: number;
-  title: string;
-  description: string;
-  status: LegalRequestStatus;
-  clientName: string;
   /** @nullable */
-  clientPhone: string | null;
+  code: number | null;
   /** @nullable */
-  clientEmail: string | null;
+  dateReceived: string | null;
+  fromWhom: string;
   /** @nullable */
-  fileUrl: string | null;
+  documentNumber: string | null;
   /** @nullable */
-  fileName: string | null;
-  /** @nullable */
-  requestType: string | null;
-  priority: LegalRequestPriority;
-  /** @nullable */
-  notes: string | null;
-  /** @nullable */
-  resolution: string | null;
+  guarantor: string | null;
   /** @nullable */
   assignedToId: number | null;
   /** @nullable */
   assignedTo: LegalRequestAssignedTo;
+  /** @nullable */
+  documentType: string | null;
+  /** @nullable */
+  directionType: string | null;
+  /** @nullable */
+  replyTo: string | null;
+  briefContent: string;
+  caseClosed: boolean;
+  /** @nullable */
+  sentAt: string | null;
+  /** @nullable */
+  controlDate: string | null;
+  status: LegalRequestStatus;
+  /** @nullable */
+  notes: string | null;
+  /** @nullable */
+  objectAddress: string | null;
+  /** @nullable */
+  governmentAuthority: string | null;
   createdById: number;
   createdBy: LegalRequestCreatedBy;
+  attachments: Attachment[];
   createdAt: string;
   updatedAt: string;
 }
 
-export type CreateRequestBodyPriority =
-  (typeof CreateRequestBodyPriority)[keyof typeof CreateRequestBodyPriority];
-
-export const CreateRequestBodyPriority = {
-  low: "low",
-  medium: "medium",
-  high: "high",
-} as const;
-
 export interface CreateRequestBody {
-  title: string;
-  description: string;
-  clientName: string;
   /** @nullable */
-  clientPhone?: string | null;
+  dateReceived?: string | null;
+  fromWhom: string;
   /** @nullable */
-  clientEmail?: string | null;
+  documentNumber?: string | null;
   /** @nullable */
-  fileUrl?: string | null;
+  guarantor?: string | null;
   /** @nullable */
-  fileName?: string | null;
+  assignedToId?: number | null;
   /** @nullable */
-  requestType?: string | null;
-  priority: CreateRequestBodyPriority;
+  documentType?: string | null;
+  /** @nullable */
+  directionType?: string | null;
+  /** @nullable */
+  replyTo?: string | null;
+  briefContent: string;
+  /** @nullable */
+  controlDate?: string | null;
+  /** @nullable */
+  objectAddress?: string | null;
+  /** @nullable */
+  governmentAuthority?: string | null;
   createdById: number;
+  attachments?: AddAttachmentBody[];
 }
 
-export type UpdateRequestBodyPriority =
-  (typeof UpdateRequestBodyPriority)[keyof typeof UpdateRequestBodyPriority];
+export type UpdateRequestBodyStatus =
+  (typeof UpdateRequestBodyStatus)[keyof typeof UpdateRequestBodyStatus];
 
-export const UpdateRequestBodyPriority = {
-  low: "low",
-  medium: "medium",
-  high: "high",
+export const UpdateRequestBodyStatus = {
+  new: "new",
+  in_progress: "in_progress",
+  completed: "completed",
 } as const;
 
 export interface UpdateRequestBody {
-  title?: string;
-  description?: string;
-  clientName?: string;
   /** @nullable */
-  clientPhone?: string | null;
+  dateReceived?: string | null;
+  fromWhom?: string;
   /** @nullable */
-  clientEmail?: string | null;
+  documentNumber?: string | null;
   /** @nullable */
-  fileUrl?: string | null;
+  guarantor?: string | null;
   /** @nullable */
-  fileName?: string | null;
+  assignedToId?: number | null;
   /** @nullable */
-  requestType?: string | null;
-  priority?: UpdateRequestBodyPriority;
+  documentType?: string | null;
+  /** @nullable */
+  directionType?: string | null;
+  /** @nullable */
+  replyTo?: string | null;
+  briefContent?: string;
+  /** @nullable */
+  controlDate?: string | null;
+  /** @nullable */
+  sentAt?: string | null;
+  /** @nullable */
+  objectAddress?: string | null;
+  /** @nullable */
+  governmentAuthority?: string | null;
   /** @nullable */
   notes?: string | null;
-  /** @nullable */
-  resolution?: string | null;
+  status?: UpdateRequestBodyStatus;
 }
 
 export interface AssignRequestBody {
-  lawyerId: number;
+  /** @nullable */
+  lawyerId: number | null;
+}
+
+export interface CloseRequestBody {
+  /** @nullable */
+  notes?: string | null;
+  /** @nullable */
+  sentAt?: string | null;
 }
 
 export interface DashboardStats {
@@ -158,7 +205,7 @@ export interface DashboardStats {
   newRequests: number;
   inProgressRequests: number;
   completedRequests: number;
-  myRequests: number;
+  overdueRequests: number;
 }
 
 export interface StatusCount {
@@ -168,6 +215,7 @@ export interface StatusCount {
 
 export type ListRequestsParams = {
   status?: string;
+  search?: string;
   /**
    * @nullable
    */

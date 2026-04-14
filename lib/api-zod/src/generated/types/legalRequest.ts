@@ -5,38 +5,48 @@
  * Legal CRM API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { Attachment } from "./attachment";
 import type { LegalRequestAssignedTo } from "./legalRequestAssignedTo";
 import type { LegalRequestCreatedBy } from "./legalRequestCreatedBy";
-import type { LegalRequestPriority } from "./legalRequestPriority";
 import type { LegalRequestStatus } from "./legalRequestStatus";
 
 export interface LegalRequest {
   id: number;
-  title: string;
-  description: string;
-  status: LegalRequestStatus;
-  clientName: string;
   /** @nullable */
-  clientPhone: string | null;
+  code: number | null;
   /** @nullable */
-  clientEmail: string | null;
+  dateReceived: string | null;
+  fromWhom: string;
   /** @nullable */
-  fileUrl: string | null;
+  documentNumber: string | null;
   /** @nullable */
-  fileName: string | null;
-  /** @nullable */
-  requestType: string | null;
-  priority: LegalRequestPriority;
-  /** @nullable */
-  notes: string | null;
-  /** @nullable */
-  resolution: string | null;
+  guarantor: string | null;
   /** @nullable */
   assignedToId: number | null;
   /** @nullable */
   assignedTo: LegalRequestAssignedTo;
+  /** @nullable */
+  documentType: string | null;
+  /** @nullable */
+  directionType: string | null;
+  /** @nullable */
+  replyTo: string | null;
+  briefContent: string;
+  caseClosed: boolean;
+  /** @nullable */
+  sentAt: string | null;
+  /** @nullable */
+  controlDate: string | null;
+  status: LegalRequestStatus;
+  /** @nullable */
+  notes: string | null;
+  /** @nullable */
+  objectAddress: string | null;
+  /** @nullable */
+  governmentAuthority: string | null;
   createdById: number;
   createdBy: LegalRequestCreatedBy;
+  attachments: Attachment[];
   createdAt: string;
   updatedAt: string;
 }

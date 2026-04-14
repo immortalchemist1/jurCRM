@@ -11,5 +11,5 @@ export interface DashboardStats {
   newRequests: number;
   inProgressRequests: number;
   completedRequests: number;
-  myRequests: number;
+  overdueRequests: number;
 }
