@@ -1,0 +1,11 @@
+node_modules
+**/node_modules
+**/.git
+**/.gitignore
+**/dist
+**/.env
+**/*.log
+**/coverage
+**/attached_assets
+.local
+artifacts/mockup-sandbox

@@ -1,0 +1,31 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: legal_crm
+      POSTGRES_USER: legal_crm
+      POSTGRES_PASSWORD: legal_crm_pass
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U legal_crm -d legal_crm"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      PORT: "3000"
+      NODE_ENV: production
+      DATABASE_URL: postgres://legal_crm:legal_crm_pass@db:5432/legal_crm
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
