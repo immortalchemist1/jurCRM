@@ -8,16 +8,11 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DOCUMENT_TYPES, DIRECTION_TYPES } from "@/lib/constants";
 import { useToast } from "@/hooks/use-toast";
-import { X, Plus, Send, ArrowLeft } from "lucide-react";
-
-interface AttachmentRow {
-  fileName: string;
-  fileUrl: string;
-}
+import AttachmentUploader, { type PendingAttachment } from "@/components/AttachmentUploader";
+import { Send, ArrowLeft } from "lucide-react";
 
 export default function CreateRequestPage() {
   const { user } = useAuth();
@@ -35,7 +30,7 @@ export default function CreateRequestPage() {
     fromWhom: "",
     documentNumber: "",
     guarantor: "",
-    assignedToId: "" as string,
+    assignedToId: "",
     documentType: "",
     directionType: "",
     replyTo: "",
@@ -45,23 +40,14 @@ export default function CreateRequestPage() {
     governmentAuthority: "",
   });
 
-  const [attachments, setAttachments] = useState<AttachmentRow[]>([{ fileName: "", fileUrl: "" }]);
+  const [attachments, setAttachments] = useState<PendingAttachment[]>([]);
 
   const setField = (field: string, value: string) =>
     setForm(prev => ({ ...prev, [field]: value }));
 
-  const setAtt = (i: number, field: keyof AttachmentRow, value: string) => {
-    setAttachments(prev => prev.map((a, idx) => idx === i ? { ...a, [field]: value } : a));
-  };
-
-  const addAtt = () => setAttachments(prev => [...prev, { fileName: "", fileUrl: "" }]);
-  const removeAtt = (i: number) => setAttachments(prev => prev.filter((_, idx) => idx !== i));
-
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) return;
-
-    const validAttachments = attachments.filter(a => a.fileName.trim());
 
     createMutation.mutate(
       {
@@ -70,7 +56,7 @@ export default function CreateRequestPage() {
           fromWhom: form.fromWhom,
           documentNumber: form.documentNumber || null,
           guarantor: form.guarantor || null,
-          assignedToId: form.assignedToId ? parseInt(form.assignedToId) : null,
+          assignedToId: form.assignedToId && form.assignedToId !== "none" ? parseInt(form.assignedToId) : null,
           documentType: form.documentType || null,
           directionType: form.directionType || null,
           replyTo: form.replyTo || null,
@@ -79,7 +65,7 @@ export default function CreateRequestPage() {
           objectAddress: form.objectAddress || null,
           governmentAuthority: form.governmentAuthority || null,
           createdById: user.id,
-          attachments: validAttachments.map(a => ({ fileName: a.fileName, fileUrl: a.fileUrl || null })),
+          attachments: attachments.map(a => ({ fileName: a.fileName, fileUrl: a.fileUrl || null })),
         },
       },
       {
@@ -112,8 +98,8 @@ export default function CreateRequestPage() {
               <table className="w-full border-collapse text-sm">
                 <tbody>
                   <tr className="border-b border-border">
-                    <td className="p-3 bg-muted/30 font-medium w-32 border-r border-border">Дата поступления</td>
-                    <td className="p-2 border-r border-border" colSpan={3}>
+                    <td className="p-3 bg-muted/30 font-medium w-36 border-r border-border">Дата поступления</td>
+                    <td className="p-2" colSpan={4}>
                       <Input type="date" value={form.dateReceived} onChange={e => setField("dateReceived", e.target.value)} className="h-8 border-0 shadow-none focus-visible:ring-0 p-0" />
                     </td>
                   </tr>
@@ -188,7 +174,7 @@ export default function CreateRequestPage() {
                     </td>
                   </tr>
                   <tr className="border-b border-border">
-                    <td className="p-3 bg-muted/30 font-medium border-r border-border align-top pt-3" colSpan={1}>Краткое содержание</td>
+                    <td className="p-3 bg-muted/30 font-medium border-r border-border align-top pt-3">Краткое содержание</td>
                     <td className="p-2" colSpan={4}>
                       <Textarea
                         placeholder="Краткое описание документа / обращения..."
@@ -200,34 +186,9 @@ export default function CreateRequestPage() {
                     </td>
                   </tr>
                   <tr className="border-b border-border">
-                    <td className="p-3 bg-muted/30 font-medium border-r border-border align-top pt-3" colSpan={1}>Оригинальные документы</td>
-                    <td className="p-2" colSpan={4}>
-                      <div className="space-y-2">
-                        {attachments.map((att, i) => (
-                          <div key={i} className="flex gap-2 items-center">
-                            <Input
-                              placeholder={`Документ ${i + 1}`}
-                              value={att.fileName}
-                              onChange={e => setAtt(i, "fileName", e.target.value)}
-                              className="h-7 border-0 shadow-none focus-visible:ring-0 p-0 flex-1 border-b border-dashed border-border rounded-none"
-                            />
-                            <Input
-                              placeholder="Ссылка (опционально)"
-                              value={att.fileUrl}
-                              onChange={e => setAtt(i, "fileUrl", e.target.value)}
-                              className="h-7 border-0 shadow-none focus-visible:ring-0 p-0 flex-1 border-b border-dashed border-border rounded-none"
-                            />
-                            {attachments.length > 1 && (
-                              <button type="button" onClick={() => removeAtt(i)} className="text-muted-foreground hover:text-destructive">
-                                <X className="h-4 w-4" />
-                              </button>
-                            )}
-                          </div>
-                        ))}
-                        <Button type="button" variant="ghost" size="sm" onClick={addAtt} className="h-7 text-xs px-1">
-                          <Plus className="h-3 w-3 mr-1" /> Добавить строку
-                        </Button>
-                      </div>
+                    <td className="p-3 bg-muted/30 font-medium border-r border-border align-top pt-3">Оригинальные документы</td>
+                    <td className="p-3" colSpan={4}>
+                      <AttachmentUploader attachments={attachments} onChange={setAttachments} />
                     </td>
                   </tr>
                   <tr>

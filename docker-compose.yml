@@ -23,9 +23,15 @@ services:
       PORT: "3000"
       NODE_ENV: production
       DATABASE_URL: postgres://legal_crm:legal_crm_pass@db:5432/legal_crm
+      # Uploaded files are stored here inside the container
+      UPLOADS_DIR: /app/uploads
+    volumes:
+      # Uploaded files persist across container restarts
+      - uploads_data:/app/uploads
     depends_on:
       db:
         condition: service_healthy
 
 volumes:
   postgres_data:
+  uploads_data:

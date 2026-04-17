@@ -3,6 +3,7 @@ import cors from "cors";
 import pinoHttp from "pino-http";
 import path from "path";
 import router from "./routes";
+import uploadsRouter, { UPLOADS_DIR } from "./routes/uploads";
 import { logger } from "./lib/logger";
 
 const app: Express = express();
@@ -30,14 +31,17 @@ app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-app.use("/api", router);
+// Serve uploaded files as static assets
+app.use("/uploads", express.static(UPLOADS_DIR));
 
-// In production (Docker), serve the built frontend from the `public` folder
-// that sits next to the bundled server file.
+app.use("/api", router);
+app.use("/api", uploadsRouter);
+
+// In production (Docker), serve the built React SPA
 if (process.env.NODE_ENV === "production") {
   const publicDir = path.join(__dirname, "public");
   app.use(express.static(publicDir));
-  // SPA fallback: all non-API routes return index.html
+  // SPA fallback
   app.get("*", (_req, res) => {
     res.sendFile(path.join(publicDir, "index.html"));
   });

@@ -4,7 +4,6 @@ import {
   useGetRequest,
   useUpdateRequest,
   useCloseRequest,
-  useAssignRequest,
   useAddAttachment,
   useDeleteAttachment,
   useListUsers,
@@ -24,8 +23,17 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton";
 import { Checkbox } from "@/components/ui/checkbox";
 import { STATUS_LABELS, STATUS_COLORS, DOCUMENT_TYPES, DIRECTION_TYPES } from "@/lib/constants";
-import { ArrowLeft, ExternalLink, X, Plus, Save, CheckSquare } from "lucide-react";
+import { uploadFile } from "@/lib/upload";
+import { ArrowLeft, ExternalLink, X, Loader2, FileText, Image, File, Save, CheckSquare, Upload } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+
+function FileIcon({ name }: { name: string }) {
+  const ext = name.split(".").pop()?.toLowerCase() || "";
+  if (ext === "pdf") return <FileText className="h-4 w-4 text-red-500 shrink-0" />;
+  if (["png", "jpg", "jpeg", "gif", "webp"].includes(ext))
+    return <Image className="h-4 w-4 text-blue-500 shrink-0" />;
+  return <File className="h-4 w-4 text-muted-foreground shrink-0" />;
+}
 
 export default function RequestDetailPage() {
   const { user } = useAuth();
@@ -41,14 +49,13 @@ export default function RequestDetailPage() {
 
   const updateMutation = useUpdateRequest();
   const closeMutation = useCloseRequest();
-  const assignMutation = useAssignRequest();
   const addAttMutation = useAddAttachment();
   const deleteAttMutation = useDeleteAttachment();
 
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState<Record<string, string | number | boolean | null>>({});
-  const [newAtt, setNewAtt] = useState({ fileName: "", fileUrl: "" });
   const [closeNotes, setCloseNotes] = useState("");
+  const [uploadingAtt, setUploadingAtt] = useState(false);
 
   useEffect(() => {
     if (request && !editing) {
@@ -127,18 +134,20 @@ export default function RequestDetailPage() {
     );
   };
 
-  const handleAddAtt = () => {
-    if (!newAtt.fileName.trim()) return;
-    addAttMutation.mutate(
-      { id, data: { fileName: newAtt.fileName, fileUrl: newAtt.fileUrl || null } },
-      {
-        onSuccess: () => {
-          invalidateAll();
-          setNewAtt({ fileName: "", fileUrl: "" });
-        },
-        onError: () => toast({ title: "Ошибка добавления вложения", variant: "destructive" }),
+  const handleFileUpload = async (files: FileList | null) => {
+    if (!files || files.length === 0) return;
+    setUploadingAtt(true);
+    try {
+      for (const file of Array.from(files)) {
+        const res = await uploadFile(file);
+        await addAttMutation.mutateAsync({ id, data: { fileName: res.fileName, fileUrl: res.fileUrl } });
       }
-    );
+      invalidateAll();
+    } catch (err) {
+      toast({ title: "Ошибка загрузки", description: (err as Error).message, variant: "destructive" });
+    } finally {
+      setUploadingAtt(false);
+    }
   };
 
   const handleDeleteAtt = (attId: number) => {
@@ -153,13 +162,16 @@ export default function RequestDetailPage() {
   const canEdit = isSecretary || (isLawyer && request?.assignedToId === user?.id);
   const isClosed = request?.status === "completed";
 
-  const F = (field: string) => (editing && canEdit ? (
-    <Input
-      value={form[field] as string || ""}
-      onChange={e => setField(field, e.target.value)}
-      className="h-7 border-0 shadow-none focus-visible:ring-0 p-0 w-full"
-    />
-  ) : <span className="text-sm">{(request as Record<string, unknown>)?.[field] as string || "—"}</span>);
+  const F = (field: string) =>
+    editing && canEdit ? (
+      <Input
+        value={form[field] as string || ""}
+        onChange={e => setField(field, e.target.value)}
+        className="h-7 border-0 shadow-none focus-visible:ring-0 p-0 w-full"
+      />
+    ) : (
+      <span className="text-sm">{(request as Record<string, unknown>)?.[field] as string || "—"}</span>
+    );
 
   return (
     <Layout>
@@ -196,7 +208,10 @@ export default function RequestDetailPage() {
         </div>
 
         {isLoading ? (
-          <div className="space-y-3"><Skeleton className="h-8 w-32" /><Skeleton className="h-64 w-full" /></div>
+          <div className="space-y-3">
+            <Skeleton className="h-8 w-32" />
+            <Skeleton className="h-64 w-full" />
+          </div>
         ) : !request ? (
           <p className="text-muted-foreground text-center py-12">Заявка не найдена</p>
         ) : (
@@ -289,48 +304,76 @@ export default function RequestDetailPage() {
                         ) : <p className="whitespace-pre-wrap text-sm">{request.briefContent || "—"}</p>}
                       </td>
                     </tr>
+
+                    {/* Attachments */}
                     <tr className="border-b border-border">
-                      <td className="p-3 bg-muted/30 font-medium border-r border-border align-top pt-3">Оригинальные документы</td>
+                      <td className="p-3 bg-muted/30 font-medium border-r border-border align-top pt-3">
+                        Оригинальные документы
+                      </td>
                       <td className="p-3" colSpan={3}>
-                        <div className="space-y-1.5">
+                        <div className="space-y-2">
+                          {/* Existing files */}
                           {request.attachments.map(att => (
-                            <div key={att.id} className="flex items-center gap-2 group">
-                              <span className="text-sm flex-1">{att.fileName}</span>
-                              {att.fileUrl && (
-                                <a href={att.fileUrl} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
-                                  <ExternalLink className="h-3.5 w-3.5" />
+                            <div key={att.id} className="flex items-center gap-2 group bg-muted/40 rounded px-2.5 py-1.5">
+                              <FileIcon name={att.fileName} />
+                              {att.fileUrl ? (
+                                <a
+                                  href={att.fileUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="text-sm flex-1 truncate text-primary hover:underline flex items-center gap-1"
+                                >
+                                  {att.fileName}
+                                  <ExternalLink className="h-3 w-3 shrink-0" />
                                 </a>
+                              ) : (
+                                <span className="text-sm flex-1 truncate">{att.fileName}</span>
                               )}
                               {!isClosed && (
-                                <button onClick={() => handleDeleteAtt(att.id)} className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-destructive transition-opacity">
+                                <button
+                                  onClick={() => handleDeleteAtt(att.id)}
+                                  className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-destructive transition-opacity shrink-0"
+                                >
                                   <X className="h-3.5 w-3.5" />
                                 </button>
                               )}
                             </div>
                           ))}
-                          {request.attachments.length === 0 && <span className="text-muted-foreground text-sm">Нет вложений</span>}
+
+                          {request.attachments.length === 0 && (
+                            <p className="text-muted-foreground text-sm">Нет прикреплённых файлов</p>
+                          )}
+
+                          {/* Upload zone */}
                           {!isClosed && (
-                            <div className="flex gap-2 items-center pt-1">
-                              <Input
-                                placeholder="Название документа"
-                                value={newAtt.fileName}
-                                onChange={e => setNewAtt(prev => ({ ...prev, fileName: e.target.value }))}
-                                className="h-7 text-sm flex-1"
+                            <label className={`flex items-center gap-2 border-2 border-dashed border-border rounded-lg px-3 py-2.5 cursor-pointer hover:border-muted-foreground/40 hover:bg-muted/20 transition-colors ${uploadingAtt ? "opacity-60 pointer-events-none" : ""}`}>
+                              <input
+                                type="file"
+                                multiple
+                                accept=".pdf,.png,.jpg,.jpeg,.gif,.webp,.docx,.doc,.xlsx"
+                                className="hidden"
+                                onChange={e => handleFileUpload(e.target.files)}
+                                disabled={uploadingAtt}
                               />
-                              <Input
-                                placeholder="Ссылка (опционально)"
-                                value={newAtt.fileUrl}
-                                onChange={e => setNewAtt(prev => ({ ...prev, fileUrl: e.target.value }))}
-                                className="h-7 text-sm flex-1"
-                              />
-                              <Button size="sm" variant="outline" onClick={handleAddAtt} disabled={!newAtt.fileName.trim() || addAttMutation.isPending} className="h-7 px-2">
-                                <Plus className="h-3.5 w-3.5" />
-                              </Button>
-                            </div>
+                              {uploadingAtt ? (
+                                <>
+                                  <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+                                  <span className="text-xs text-muted-foreground">Загрузка...</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Upload className="h-4 w-4 text-muted-foreground" />
+                                  <span className="text-xs text-muted-foreground">
+                                    Нажмите для загрузки файла (PDF, PNG, JPG, DOCX до 50 МБ)
+                                  </span>
+                                </>
+                              )}
+                            </label>
                           )}
                         </div>
                       </td>
                     </tr>
+
                     <tr className="border-b border-border">
                       <td className="p-3 bg-muted/30 font-medium border-r border-border">Дело закрыто</td>
                       <td className="p-3 border-r border-border">
@@ -359,7 +402,7 @@ export default function RequestDetailPage() {
               </CardContent>
             </Card>
 
-            {/* Notes section for lawyers */}
+            {/* Lawyer notes */}
             {(request.notes || (isLawyer && !isClosed)) && (
               <Card>
                 <CardContent className="p-4">

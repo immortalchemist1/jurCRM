@@ -47,7 +47,7 @@ RUN BASE_PATH=/ PORT=3000 NODE_ENV=production \
 FROM node:22-slim AS production
 WORKDIR /app
 
-# setup-db.mjs uses `pg` directly → install it as a local dep
+# setup-db.mjs uses pg directly → install it locally
 RUN echo '{"type":"module"}' > package.json && npm install pg@8 --save-exact
 
 # Bundled API server (self-contained esbuild output)
@@ -61,8 +61,13 @@ COPY scripts/setup-db.mjs     ./setup-db.mjs
 COPY docker-entrypoint.sh     /docker-entrypoint.sh
 RUN chmod +x /docker-entrypoint.sh
 
+# The uploads directory is mounted as a Docker volume at runtime.
+# Create it now so the container starts correctly even without a volume.
+RUN mkdir -p /app/uploads
+
 EXPOSE 3000
 ENV PORT=3000
 ENV NODE_ENV=production
+ENV UPLOADS_DIR=/app/uploads
 
 ENTRYPOINT ["/docker-entrypoint.sh"]
