@@ -3,13 +3,13 @@ import { useLocation } from "wouter";
 import { useCreateRequest, useListUsers, getListRequestsQueryKey } from "@workspace/api-client-react";
 import { useAuth } from "@/lib/auth";
 import { useQueryClient } from "@tanstack/react-query";
-import Layout from "@/components/Layout";
+import { AppLayout as Layout } from "@/components/layout";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { DOCUMENT_TYPES, DIRECTION_TYPES } from "@/lib/constants";
+import { DOCUMENT_TYPES, DIRECTION_TYPES, GUARANTOR_OPTIONS } from "@/lib/constants";
 import { useToast } from "@/hooks/use-toast";
 import AttachmentUploader, { type PendingAttachment } from "@/components/AttachmentUploader";
 import { Send, ArrowLeft } from "lucide-react";
@@ -33,7 +33,8 @@ export default function CreateRequestPage() {
     assignedToId: "",
     documentType: "",
     directionType: "",
-    replyTo: "",
+    replyToDepartment: "",
+    replyToName: "",
     briefContent: "",
     controlDate: "",
     objectAddress: "",
@@ -59,7 +60,8 @@ export default function CreateRequestPage() {
           assignedToId: form.assignedToId && form.assignedToId !== "none" ? parseInt(form.assignedToId) : null,
           documentType: form.documentType || null,
           directionType: form.directionType || null,
-          replyTo: form.replyTo || null,
+          replyToDepartment: form.replyToDepartment || null,
+          replyToName: form.replyToName || null,
           briefContent: form.briefContent,
           controlDate: form.controlDate || null,
           objectAddress: form.objectAddress || null,
@@ -116,7 +118,16 @@ export default function CreateRequestPage() {
                   <tr className="border-b border-border">
                     <td className="p-3 bg-muted/30 font-medium border-r border-border">Поручитель</td>
                     <td className="p-2 border-r border-border">
-                      <Input placeholder="ФИО поручителя" value={form.guarantor} onChange={e => setField("guarantor", e.target.value)} className="h-8 border-0 shadow-none focus-visible:ring-0 p-0" />
+                      <Select value={form.guarantor} onValueChange={v => setField("guarantor", v)}>
+                        <SelectTrigger className="h-8 border-0 shadow-none focus:ring-0">
+                          <SelectValue placeholder="Выбрать поручителя" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {GUARANTOR_OPTIONS.map(g => (
+                            <SelectItem key={g.value} value={g.value}>{g.label}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                     </td>
                     <td className="p-3 bg-muted/30 font-medium w-20 border-r border-border">Юрист</td>
                     <td className="p-2" colSpan={2}>
@@ -159,8 +170,9 @@ export default function CreateRequestPage() {
                   </tr>
                   <tr className="border-b border-border">
                     <td className="p-3 bg-muted/30 font-medium border-r border-border">Ответить кому</td>
-                    <td className="p-2" colSpan={4}>
-                      <Input placeholder="ФИО получателя ответа" value={form.replyTo} onChange={e => setField("replyTo", e.target.value)} className="h-8 border-0 shadow-none focus-visible:ring-0 p-0" />
+                    <td className="p-2 border-r border-border">
+                      <Input placeholder="Отделение" value={form.replyToDepartment} onChange={e => setField("replyToDepartment", e.target.value)} className="h-8 border-0 shadow-none focus-visible:ring-0 p-0 w-full mb-1" />
+                      <Input placeholder="ФИО" value={form.replyToName} onChange={e => setField("replyToName", e.target.value)} className="h-8 border-0 shadow-none focus-visible:ring-0 p-0 w-full" />
                     </td>
                   </tr>
                   <tr className="border-b border-border">

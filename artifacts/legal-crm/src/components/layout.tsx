@@ -13,7 +13,7 @@ import {
   SidebarFooter,
   SidebarProvider,
 } from "@/components/ui/sidebar";
-import { LayoutDashboard, FileText, PlusCircle, LogOut, Briefcase } from "lucide-react";
+import { LayoutDashboard, FileText, PlusCircle, LogOut, Briefcase, Users, Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export function AppLayout({ children }: { children: ReactNode }) {
@@ -73,6 +73,36 @@ export function AppLayout({ children }: { children: ReactNode }) {
                         <Link href="/requests/new">
                           <PlusCircle className="h-4 w-4" />
                           <span>Новая заявка</span>
+                        </Link>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  )}
+
+                  {(user.role === "secretary" || user.role === "admin") && (
+                    <SidebarMenuItem>
+                      <SidebarMenuButton
+                        asChild
+                        isActive={location === "/lawyers"}
+                        tooltip="Управление юристами"
+                      >
+                        <Link href="/lawyers">
+                          <Users className="h-4 w-4" />
+                          <span>Юристы</span>
+                        </Link>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  )}
+
+                  {user.role === "admin" && (
+                    <SidebarMenuItem>
+                      <SidebarMenuButton
+                        asChild
+                        isActive={location === "/admin"}
+                        tooltip="Админка"
+                      >
+                        <Link href="/admin">
+                          <Settings className="h-4 w-4" />
+                          <span>Админка</span>
                         </Link>
                       </SidebarMenuButton>
                     </SidebarMenuItem>

@@ -70,4 +70,7 @@ ENV PORT=3000
 ENV NODE_ENV=production
 ENV UPLOADS_DIR=/app/uploads
 
+HEALTHCHECK --interval=10s --timeout=5s --start-period=5s --retries=3 \
+  CMD node -e "require('http').get('http://localhost:3000/api/healthz', (r) => {if (r.statusCode !== 200) throw new Error(r.statusCode)})" || exit 1
+
 ENTRYPOINT ["/docker-entrypoint.sh"]

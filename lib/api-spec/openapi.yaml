@@ -475,7 +475,9 @@ components:
           type: ["string", "null"]
         directionType:
           type: ["string", "null"]
-        replyTo:
+        replyToDepartment:
+          type: ["string", "null"]
+        replyToName:
           type: ["string", "null"]
         briefContent:
           type: string
@@ -560,7 +562,9 @@ components:
           type: ["string", "null"]
         directionType:
           type: ["string", "null"]
-        replyTo:
+        replyToDepartment:
+          type: ["string", "null"]
+        replyToName:
           type: ["string", "null"]
         briefContent:
           type: string
@@ -598,7 +602,9 @@ components:
           type: ["string", "null"]
         directionType:
           type: ["string", "null"]
-        replyTo:
+        replyToDepartment:
+          type: ["string", "null"]
+        replyToName:
           type: ["string", "null"]
         briefContent:
           type: string

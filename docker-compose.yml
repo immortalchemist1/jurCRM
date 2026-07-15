@@ -31,6 +31,20 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    develop:
+      watch:
+        - action: sync
+          path: ./artifacts/legal-crm/src
+          target: /workspace/artifacts/legal-crm/src
+        - action: rebuild
+          path: ./artifacts/api-server/src
+          target: /workspace/artifacts/api-server/src
+        - action: rebuild
+          path: ./package.json
+          target: /workspace/package.json
+        - action: rebuild
+          path: ./pnpm-lock.yaml
+          target: /workspace/pnpm-lock.yaml
 
 volumes:
   postgres_data:

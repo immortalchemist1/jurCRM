@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useListUsers, useCreateUser, useDeleteUser } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
-import Layout from "@/components/Layout";
+import { AppLayout as Layout } from "@/components/layout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";

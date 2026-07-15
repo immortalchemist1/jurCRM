@@ -20,18 +20,25 @@ export const STATUS_DOT: Record<string, string> = {
 export const ROLE_LABELS: Record<string, string> = {
   secretary: "Секретарь",
   lawyer: "Юрист",
+  admin: "Администратор",
 };
 
 export const DOCUMENT_TYPES = [
   { value: "internal", label: "Внутренний" },
   { value: "incoming", label: "Входящий" },
   { value: "outgoing", label: "Исходящий" },
-  { value: "contract", label: "Договор" },
-  { value: "memo", label: "Служебная записка" },
 ];
 
 export const DIRECTION_TYPES = [
-  { value: "incoming", label: "Входящее" },
-  { value: "outgoing", label: "Исходящее" },
-  { value: "internal", label: "Внутреннее" },
+  { value: "договор", label: "Договор" },
+  { value: "служебная записка", label: "Служебная записка" },
+  { value: "претензия", label: "Претензия" },
+  { value: "письмо", label: "Письмо" },
+];
+
+export const GUARANTOR_OPTIONS = [
+  { value: "Гос органы", label: "Гос органы" },
+  { value: "Портнов", label: "Портнов" },
+  { value: "Телегузов", label: "Телегузов" },
+  { value: "Сухина", label: "Сухина" },
 ];

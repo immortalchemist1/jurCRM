@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useLocation } from "wouter";
 import { useListRequests } from "@workspace/api-client-react";
 import { useAuth } from "@/lib/auth";
-import Layout from "@/components/Layout";
+import { AppLayout as Layout } from "@/components/layout";
 import { STATUS_LABELS, STATUS_DOT } from "@/lib/constants";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";

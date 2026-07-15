@@ -112,7 +112,8 @@ router.post("/requests", async (req, res): Promise<void> => {
     assignedToId: requestData.assignedToId ?? null,
     documentType: requestData.documentType ?? null,
     directionType: requestData.directionType ?? null,
-    replyTo: requestData.replyTo ?? null,
+    replyToDepartment: requestData.replyToDepartment ?? null,
+    replyToName: requestData.replyToName ?? null,
     briefContent: requestData.briefContent,
     controlDate: requestData.controlDate ?? null,
     objectAddress: requestData.objectAddress ?? null,
@@ -179,7 +180,8 @@ router.patch("/requests/:id", async (req, res): Promise<void> => {
   }
   if (d.documentType !== undefined) updateData.documentType = d.documentType;
   if (d.directionType !== undefined) updateData.directionType = d.directionType;
-  if (d.replyTo !== undefined) updateData.replyTo = d.replyTo;
+  if (d.replyToDepartment !== undefined) updateData.replyToDepartment = d.replyToDepartment;
+  if (d.replyToName !== undefined) updateData.replyToName = d.replyToName;
   if (d.briefContent !== undefined) updateData.briefContent = d.briefContent;
   if (d.controlDate !== undefined) updateData.controlDate = d.controlDate;
   if (d.sentAt !== undefined) updateData.sentAt = d.sentAt;

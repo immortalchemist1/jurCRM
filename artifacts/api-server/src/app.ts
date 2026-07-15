@@ -41,8 +41,8 @@ app.use("/api", uploadsRouter);
 if (process.env.NODE_ENV === "production") {
   const publicDir = path.join(__dirname, "public");
   app.use(express.static(publicDir));
-  // SPA fallback
-  app.get("*", (_req, res) => {
+  // SPA fallback: catch all unmatched routes and serve index.html
+  app.use((_req, res) => {
     res.sendFile(path.join(publicDir, "index.html"));
   });
 }

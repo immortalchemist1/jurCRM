@@ -14,7 +14,7 @@ import {
 } from "@workspace/api-client-react";
 import { useAuth } from "@/lib/auth";
 import { useQueryClient } from "@tanstack/react-query";
-import Layout from "@/components/Layout";
+import { AppLayout as Layout } from "@/components/layout";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -22,7 +22,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Checkbox } from "@/components/ui/checkbox";
-import { STATUS_LABELS, STATUS_COLORS, DOCUMENT_TYPES, DIRECTION_TYPES } from "@/lib/constants";
+import { STATUS_LABELS, STATUS_COLORS, DOCUMENT_TYPES, DIRECTION_TYPES, GUARANTOR_OPTIONS } from "@/lib/constants";
 import { uploadFile } from "@/lib/upload";
 import { ArrowLeft, ExternalLink, X, Loader2, FileText, Image, File, Save, CheckSquare, Upload } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
@@ -66,7 +66,8 @@ export default function RequestDetailPage() {
         assignedToId: request.assignedToId ?? "",
         documentType: request.documentType || "",
         directionType: request.directionType || "",
-        replyTo: request.replyTo || "",
+        replyToDepartment: request.replyToDepartment || "",
+        replyToName: request.replyToName || "",
         briefContent: request.briefContent || "",
         controlDate: request.controlDate || "",
         sentAt: request.sentAt || "",
@@ -100,7 +101,8 @@ export default function RequestDetailPage() {
           assignedToId,
           documentType: (form.documentType as string) || null,
           directionType: (form.directionType as string) || null,
-          replyTo: (form.replyTo as string) || null,
+          replyToDepartment: (form.replyToDepartment as string) || null,
+          replyToName: (form.replyToName as string) || null,
           briefContent: form.briefContent as string,
           controlDate: (form.controlDate as string) || null,
           sentAt: (form.sentAt as string) || null,
@@ -238,7 +240,22 @@ export default function RequestDetailPage() {
                     </tr>
                     <tr className="border-b border-border">
                       <td className="p-3 bg-muted/30 font-medium border-r border-border">Поручитель</td>
-                      <td className="p-3 border-r border-border">{F("guarantor")}</td>
+                      <td className="p-3 border-r border-border">
+                        {editing && canEdit ? (
+                          <Select value={form.guarantor as string || ""} onValueChange={v => setField("guarantor", v)}>
+                            <SelectTrigger className="h-7 border-0 shadow-none focus:ring-0 p-0">
+                              <SelectValue placeholder="Выбрать поручителя" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {GUARANTOR_OPTIONS.map(g => (
+                                <SelectItem key={g.value} value={g.value}>{g.label}</SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        ) : (
+                          <span className="text-sm">{(request as Record<string, unknown>)?.guarantor as string || "—"}</span>
+                        )}
+                      </td>
                       <td className="p-3 bg-muted/30 font-medium border-r border-border">Юрист</td>
                       <td className="p-3">
                         {editing && canEdit ? (
@@ -286,7 +303,30 @@ export default function RequestDetailPage() {
                     </tr>
                     <tr className="border-b border-border">
                       <td className="p-3 bg-muted/30 font-medium border-r border-border">Ответить кому</td>
-                      <td className="p-3" colSpan={3}>{F("replyTo")}</td>
+                      <td className="p-3" colSpan={3}>
+                        {editing && canEdit ? (
+                          <div className="space-y-1">
+                            <Input
+                              value={form.replyToDepartment as string || ""}
+                              onChange={e => setField("replyToDepartment", e.target.value)}
+                              className="h-7 border-0 shadow-none focus-visible:ring-0 p-0 w-full"
+                              placeholder="Отделение"
+                            />
+                            <Input
+                              value={form.replyToName as string || ""}
+                              onChange={e => setField("replyToName", e.target.value)}
+                              className="h-7 border-0 shadow-none focus-visible:ring-0 p-0 w-full"
+                              placeholder="ФИО"
+                            />
+                          </div>
+                        ) : (
+                          <div className="text-sm space-y-0.5">
+                            {request.replyToDepartment && <span>{request.replyToDepartment}</span>}
+                            {request.replyToName && <span>{request.replyToName}</span>}
+                            {!request.replyToDepartment && !request.replyToName && <span className="text-muted-foreground">—</span>}
+                          </div>
+                        )}
+                      </td>
                     </tr>
                     {(request.objectAddress || request.governmentAuthority || editing) && (
                       <tr className="border-b border-border">

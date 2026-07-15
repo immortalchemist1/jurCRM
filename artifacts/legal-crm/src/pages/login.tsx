@@ -1,18 +1,28 @@
-import { useEffect } from "react";
+import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
-import { useListUsers, useLoginUser } from "@workspace/api-client-react";
 import { useAuth } from "@/lib/auth";
 import { ROLE_LABELS } from "@/lib/constants";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Briefcase, UserRound, ArrowRight } from "lucide-react";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Briefcase, Eye, EyeOff, AlertCircle, Lock, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 export default function LoginPage() {
   const [, setLocation] = useLocation();
   const { user, login } = useAuth();
-  const { data: users, isLoading } = useListUsers();
-  const loginMutation = useLoginUser();
+  
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+  const [isVisible, setIsVisible] = useState(false);
+
+  useEffect(() => {
+    // Trigger animations after mount
+    setTimeout(() => setIsVisible(true), 100);
+  }, []);
 
   useEffect(() => {
     if (user) {
@@ -20,78 +30,134 @@ export default function LoginPage() {
     }
   }, [user, setLocation]);
 
-  const handleLogin = (userId: number) => {
-    loginMutation.mutate(
-      { data: { userId } },
-      {
-        onSuccess: (userData) => {
-          login(userData);
-          setLocation(userData.role === "secretary" ? "/requests/new" : "/dashboard");
-        },
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError("");
+    setIsLoading(true);
+
+    try {
+      const res = await fetch("/api/users/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        setError(data.error || "Ошибка авторизации");
+        return;
       }
-    );
+
+      login(data);
+      setLocation(data.role === "secretary" ? "/requests/new" : "/dashboard");
+    } catch (err) {
+      setError("Ошибка соединения с сервером");
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
-    <div className="min-h-screen w-full flex flex-col items-center justify-center bg-slate-50 p-4">
-      <div className="w-full max-w-4xl space-y-8">
-        <div className="flex flex-col items-center text-center space-y-3">
-          <div className="bg-primary text-primary-foreground p-3 rounded-lg shadow-sm">
-            <Briefcase className="h-8 w-8" />
-          </div>
-          <h1 className="text-3xl font-bold tracking-tight text-slate-900">ЮрCRM</h1>
-          <p className="text-slate-500 max-w-md">
-            Система управления юридическими заявками. Выберите пользователя для входа.
-          </p>
-        </div>
+    <div className="min-h-screen w-full flex flex-col items-center justify-center bg-gradient-to-br from-slate-50 via-teal-50/30 to-emerald-50/20 p-4 relative overflow-hidden">
+      {/* Animated background elements */}
+      <div className="absolute inset-0 overflow-hidden pointer-events-none">
+        <div className="absolute -top-40 -right-40 w-80 h-80 bg-teal-100/50 rounded-full blur-3xl animate-pulse"></div>
+        <div className="absolute -bottom-40 -left-40 w-96 h-96 bg-emerald-100/40 rounded-full blur-3xl animate-pulse" style={{ animationDelay: '1s' }}></div>
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-gradient-to-br from-teal-50/30 to-transparent rounded-full blur-3xl"></div>
+      </div>
 
-        {isLoading ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {[1, 2, 3, 4].map((i) => (
-              <Card key={i} className="border-slate-200">
-                <CardHeader className="pb-3">
-                  <Skeleton className="h-5 w-1/2 mb-1" />
-                  <Skeleton className="h-4 w-1/3" />
-                </CardHeader>
-                <CardContent>
-                  <Skeleton className="h-9 w-full" />
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {users?.map((u) => (
-              <Card 
-                key={u.id} 
-                className="border-slate-200 hover:border-slate-300 transition-all duration-200 hover:shadow-md cursor-pointer group"
-                onClick={() => handleLogin(u.id)}
-              >
-                <CardHeader className="pb-3 flex flex-row items-center gap-4">
-                  <div className={`p-2 rounded-full ${u.role === 'lawyer' ? 'bg-blue-100 text-blue-700' : 'bg-emerald-100 text-emerald-700'}`}>
-                    <UserRound className="h-5 w-5" />
-                  </div>
-                  <div className="flex-1">
-                    <CardTitle className="text-lg font-medium">{u.name}</CardTitle>
-                    <CardDescription className="font-medium text-slate-500">
-                      {ROLE_LABELS[u.role] || u.role}
-                    </CardDescription>
-                  </div>
-                </CardHeader>
-                <CardContent>
-                  <Button 
-                    variant="ghost" 
-                    className="w-full justify-between group-hover:bg-slate-100 group-hover:text-slate-900"
-                    disabled={loginMutation.isPending}
+      <div className={`w-full max-w-md transition-all duration-700 ${isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}`}>
+        <Card className="border-0 shadow-2xl bg-white/80 backdrop-blur-xl">
+          <CardHeader className="text-center pb-2">
+            <div className="flex justify-center mb-4 pt-2">
+              <div className="bg-gradient-to-br from-teal-500 to-emerald-600 text-white p-4 rounded-2xl shadow-lg shadow-teal-500/20 logo-float">
+                <Briefcase className="h-8 w-8" />
+              </div>
+            </div>
+            <CardTitle className="text-3xl font-bold bg-gradient-to-r from-teal-700 to-emerald-700 bg-clip-text text-transparent">
+              ЮрCRM
+            </CardTitle>
+            <CardDescription className="text-slate-500">
+              Система управления юридическими заявками
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="pt-4">
+            <form onSubmit={handleSubmit} className="space-y-5">
+              {error && (
+                <div className="flex items-center gap-2 p-3 bg-red-50 text-red-600 rounded-lg text-sm animate-fadeInUp border border-red-100">
+                  <AlertCircle className="h-4 w-4 shrink-0" />
+                  {error}
+                </div>
+              )}
+              
+              <div className="space-y-2">
+                <Label htmlFor="email" className="text-slate-600 font-medium">Email</Label>
+                <div className="relative">
+                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                  <Input
+                    id="email"
+                    type="email"
+                    placeholder="email@example.com"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    required
+                    disabled={isLoading}
+                    className="pl-10 h-12 bg-slate-50 border-slate-200 focus:bg-white focus:border-teal-400 focus:ring-teal-100 transition-all"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="password" className="text-slate-600 font-medium">Пароль</Label>
+                <div className="relative">
+                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                  <Input
+                    id="password"
+                    type={showPassword ? "text" : "password"}
+                    placeholder="Введите пароль"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    required
+                    disabled={isLoading}
+                    className="pl-10 pr-10 h-12 bg-slate-50 border-slate-200 focus:bg-white focus:border-teal-400 focus:ring-teal-100 transition-all"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-teal-600 transition-colors"
                   >
-                    Войти как {u.name.split(' ')[0]}
-                    <ArrowRight className="h-4 w-4 ml-2 opacity-0 -translate-x-2 transition-all group-hover:opacity-100 group-hover:translate-x-0" />
-                  </Button>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        )}
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
+              </div>
+
+              <Button 
+                type="submit" 
+                className="w-full h-12 bg-gradient-to-r from-teal-500 to-emerald-600 hover:from-teal-600 hover:to-emerald-700 text-white font-medium shadow-lg shadow-teal-500/20 primary-glow transition-all duration-300"
+                disabled={isLoading}
+              >
+                {isLoading ? (
+                  <span className="flex items-center gap-2">
+                    <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                    </svg>
+                    Вход...
+                  </span>
+                ) : (
+                  "Войти"
+                )}
+              </Button>
+
+              <div className="text-center text-xs text-slate-400">
+                <p>Тестовые акк��унты:</p>
+                <p className="mt-1">admin@legal.ru / admin123</p>
+                <p>svetlana@legal.ru / 123456</p>
+              </div>
+            </form>
+          </CardContent>
+        </Card>
       </div>
     </div>
   );

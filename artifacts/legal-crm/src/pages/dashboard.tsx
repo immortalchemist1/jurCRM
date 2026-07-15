@@ -1,6 +1,6 @@
 import { useGetDashboardStats, useListRequests } from "@workspace/api-client-react";
 import { useAuth } from "@/lib/auth";
-import Layout from "@/components/Layout";
+import { AppLayout as Layout } from "@/components/layout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { STATUS_LABELS, STATUS_DOT } from "@/lib/constants";
 import { FileText, Clock, Archive, AlertCircle, AlertTriangle, ChevronRight } from "lucide-react";

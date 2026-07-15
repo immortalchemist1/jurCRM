@@ -66,7 +66,7 @@
   --radius-xl: calc(var(--radius) + 4px);
 }
 
-/* LIGHT MODE */
+/* LIGHT MODE - More pleasant color palette */
 :root {
   --button-outline: rgba(0,0,0, .10);
   --badge-outline: rgba(0,0,0, .05);
@@ -76,59 +76,65 @@
   --elevate-1: rgba(0,0,0, .03);
   --elevate-2: rgba(0,0,0, .08);
 
-  --background: 210 20% 98%;
-  --foreground: 222 47% 11%;
-  --border: 214 32% 91%;
+  /* Softer, more eye-friendly colors */
+  --background: 210 40% 96%;
+  --foreground: 215 25% 20%;
+  --border: 210 30% 85%;
 
   --card: 0 0% 100%;
-  --card-foreground: 222 47% 11%;
-  --card-border: 214 32% 91%;
+  --card-foreground: 215 25% 20%;
+  --card-border: 210 30% 90%;
 
-  --sidebar: 222 47% 11%;
-  --sidebar-foreground: 210 40% 98%;
-  --sidebar-border: 215 28% 17%;
-  --sidebar-primary: 210 40% 98%;
-  --sidebar-primary-foreground: 222 47% 11%;
-  --sidebar-accent: 215 28% 17%;
-  --sidebar-accent-foreground: 210 40% 98%;
-  --sidebar-ring: 212.7 26.8% 83.9%;
+  /* Warm, inviting sidebar */
+  --sidebar: 215 35% 18%;
+  --sidebar-foreground: 210 30% 96%;
+  --sidebar-border: 215 30% 22%;
+  --sidebar-primary: 160 60% 45%;
+  --sidebar-primary-foreground: 0 0% 100%;
+  --sidebar-accent: 215 30% 25%;
+  --sidebar-accent-foreground: 210 30% 96%;
+  --sidebar-ring: 160 60% 45%;
 
   --popover: 0 0% 100%;
-  --popover-foreground: 222 47% 11%;
-  --popover-border: 214 32% 91%;
+  --popover-foreground: 215 25% 20%;
+  --popover-border: 210 30% 90%;
 
-  --primary: 222 47% 11%;
-  --primary-foreground: 210 40% 98%;
-  --secondary: 210 40% 96.1%;
-  --secondary-foreground: 222.2 47.4% 11.2%;
-  --muted: 210 40% 96.1%;
-  --muted-foreground: 215.4 16.3% 46.9%;
-  --accent: 210 40% 96.1%;
-  --accent-foreground: 222.2 47.4% 11.2%;
-  --destructive: 0 84.2% 60.2%;
-  --destructive-foreground: 210 40% 98%;
+  /* Teal/Mint primary - very calming */
+  --primary: 165 55% 38%;
+  --primary-foreground: 0 0% 100%;
+  /* Soft secondary */
+  --secondary: 210 25% 94%;
+  --secondary-foreground: 215 25% 20%;
+  --muted: 210 20% 92%;
+  --muted-foreground: 215 15% 45%;
+  --accent: 165 45% 92%;
+  --accent-foreground: 165 55% 32%;
+  /* Softer destructive */
+  --destructive: 0 65% 55%;
+  --destructive-foreground: 0 0% 100%;
 
-  --input: 214.3 31.8% 91.4%;
-  --ring: 222.2 84% 4.9%;
+  --input: 210 25% 88%;
+  --ring: 165 55% 38%;
 
-  --chart-1: 222 47% 11%;
-  --chart-2: 210 40% 96%;
-  --chart-3: 215 16% 47%;
-  --chart-4: 214 32% 91%;
+  /* Softer chart colors */
+  --chart-1: 165 55% 38%;
+  --chart-2: 195 45% 55%;
+  --chart-3: 35 70% 55%;
+  --chart-4: 270 40% 55%;
   --chart-5: 0 0% 100%;
 
   --app-font-sans: 'Inter', sans-serif;
   --app-font-serif: Georgia, serif;
   --app-font-mono: Menlo, monospace;
-  --radius: .5rem;
-  --shadow-2xs: 0px 2px 0px 0px hsl(222 47% 11% / 0.05);
-  --shadow-xs: 0px 2px 0px 0px hsl(222 47% 11% / 0.05);
-  --shadow-sm: 0px 2px 0px 0px hsl(222 47% 11% / 0.05), 0px 1px 2px -1px hsl(222 47% 11% / 0.05);
-  --shadow: 0px 2px 0px 0px hsl(222 47% 11% / 0.05), 0px 1px 2px -1px hsl(222 47% 11% / 0.05);
-  --shadow-md: 0px 2px 0px 0px hsl(222 47% 11% / 0.05), 0px 2px 4px -1px hsl(222 47% 11% / 0.05);
-  --shadow-lg: 0px 2px 0px 0px hsl(222 47% 11% / 0.05), 0px 4px 6px -1px hsl(222 47% 11% / 0.05);
-  --shadow-xl: 0px 2px 0px 0px hsl(222 47% 11% / 0.05), 0px 8px 10px -1px hsl(222 47% 11% / 0.05);
-  --shadow-2xl: 0px 2px 0px 0px hsl(222 47% 11% / 0.05);
+  --radius: .75rem;
+  --shadow-2xs: 0px 2px 0px 0px hsl(165 55% 38% / 0.1);
+  --shadow-xs: 0px 2px 0px 0px hsl(165 55% 38% / 0.1);
+  --shadow-sm: 0px 2px 0px 0px hsl(165 55% 38% / 0.1), 0px 1px 2px -1px hsl(165 55% 38% / 0.1);
+  --shadow: 0px 2px 0px 0px hsl(165 55% 38% / 0.1), 0px 1px 2px -1px hsl(165 55% 38% / 0.1);
+  --shadow-md: 0px 4px 6px -1px hsl(165 55% 38% / 0.1), 0px 2px 4px -2px hsl(165 55% 38% / 0.1);
+  --shadow-lg: 0px 10px 15px -3px hsl(165 55% 38% / 0.1), 0px 4px 6px -4px hsl(165 55% 38% / 0.1);
+  --shadow-xl: 0px 20px 25px -5px hsl(165 55% 38% / 0.1), 0px 8px 10px -6px hsl(165 55% 38% / 0.1);
+  --shadow-2xl: 0px 25px 50px -12px hsl(165 55% 38% / 0.25);
   --tracking-normal: 0em;
   --spacing: 0.25rem;
 
@@ -288,4 +294,177 @@
   .border.hover-elevate:not(.no-hover-interaction-elevate)::after {
     inset: -1px;
   }
+}
+/* ========== BUTTON ANIMATIONS ========== */
+@keyframes buttonPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.02); }
+}
+
+@keyframes buttonShine {
+  0% { left: -100%; }
+  100% { left: 200%; }
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slideIn {
+  from {
+    opacity: 0;
+    transform: translateX(-20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes scaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+
+/* Button base animation */
+button, .btn {
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+button:hover:not(:disabled), .btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+button:active:not(:disabled), .btn:active:not(:disabled) {
+  transform: translateY(0) scale(0.98);
+}
+
+/* Primary button glow effect */
+button.primary-glow, .btn.primary-glow {
+  position: relative;
+  overflow: hidden;
+}
+
+button.primary-glow::after, .btn.primary-glow::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.3),
+    transparent
+  );
+  transition: left 0.5s ease;
+}
+
+button.primary-glow:hover::after, .btn.primary-glow:hover::after {
+  animation: buttonShine 0.6s ease;
+}
+
+/* Login page animations */
+.login-container {
+  animation: fadeInUp 0.6s ease-out;
+}
+
+.login-card {
+  animation: scaleIn 0.5s ease-out 0.2s both;
+}
+
+/* Input focus animation */
+input:focus, textarea:focus, select:focus {
+  transition: all 0.2s ease;
+  box-shadow: 0 0 0 3px hsl(var(--ring) / 0.2);
+}
+
+/* Card hover animation */
+.card-hover {
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.card-hover:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-lg);
+}
+
+/* Stagger animation delays for lists */
+.stagger-1 { animation-delay: 0.1s; }
+.stagger-2 { animation-delay: 0.2s; }
+.stagger-3 { animation-delay: 0.3s; }
+.stagger-4 { animation-delay: 0.4s; }
+.stagger-5 { animation-delay: 0.5s; }
+
+/* Logo float animation */
+.logo-float {
+  animation: float 3s ease-in-out infinite;
+}
+
+/* Sidebar menu item animation */
+.sidebar-item {
+  position: relative;
+  overflow: hidden;
+}
+
+.sidebar-item::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 100%;
+  width: 3px;
+  background: hsl(var(--sidebar-primary));
+  transform: scaleY(0);
+  transition: transform 0.2s ease;
+}
+
+.sidebar-item:hover::before,
+.sidebar-item.active::before {
+  transform: scaleY(1);
+}
+
+/* Smooth page transitions */
+.page-enter {
+  opacity: 0;
+  transform: translateY(10px);
+}
+
+.page-enter-active {
+  opacity: 1;
+  transform: translateY(0);
+  transition: all 0.3s ease;
+}
+
+/* Badge subtle animation */
+.badge-pulse {
+  animation: buttonPulse 2s ease-in-out infinite;
+}
+
+/* Loading spinner */
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.spinner {
+  animation: spin 1s linear infinite;
 }
